@@ -20,8 +20,9 @@ python3 -m http.server 8731
 
 Then visit `http://127.0.0.1:8731/bulletin.html`.
 
-Deploying means uploading that one file. It works from any subpath and requests
-nothing but `orthocal.info`.
+Deploying means uploading that one file. It works from any subpath. At runtime it
+requests `orthocal.info` for the calendar and `livesofthesaintscalendar.com` for
+hymnography and icons, and nothing else.
 
 Note: the "Copy for Realm" button uses the async clipboard API, which browsers
 only allow on `https://` or `localhost`. Opened straight off the disk with
