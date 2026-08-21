@@ -112,10 +112,22 @@ button[disabled]{opacity:.45; cursor:not-allowed}
 .crow .story .prev{margin-top:5px; color:var(--ink); font-size:12.5px; max-height:64px; overflow:hidden}
 
 /* ---- upcoming ---- */
-.ulist{display:flex; flex-direction:column; gap:4px; max-height:260px; overflow:auto}
-.urow{display:flex; align-items:flex-start; gap:8px; font-size:13.5px; padding:4px 2px; border-bottom:1px solid #f0ece6}
-.urow .meta{flex:1}
-.urow .fx{font-size:12px; color:var(--accent)}
+.ulist{display:flex; flex-direction:column; gap:6px; max-height:420px; overflow:auto}
+.urow{
+  display:flex; align-items:flex-start; gap:8px; font-size:13.5px;
+  padding:8px; border:1px solid var(--line); border-radius:6px; background:#fdfcfa;
+}
+.urow.off{opacity:.55}
+.urow .meta{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px}
+.urow .uhead{display:flex; align-items:center; gap:8px}
+.urow .fx{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--accent)}
+.urow .udate{flex:0 0 138px; padding:2px 6px; font-size:12px}
+.urow .utime{flex:0 0 66px; padding:2px 6px; font-size:12px}
+.urow .utext{width:100%; padding:3px 6px; font-size:13px}
+.urow .usub{display:flex; align-items:center; gap:6px; padding-left:14px}
+.urow .usub .dash{color:#b6afa4; font-size:11px}
+.urow .usub input{flex:1; padding:2px 6px; font-size:12.5px}
+.urow .addsub{align-self:flex-start; margin-left:14px; color:var(--muted)}
 
 /* ---- news ---- */
 .news-item{border:1px solid var(--line); border-radius:6px; padding:10px; margin-bottom:10px; background:#fdfcfa}
@@ -216,27 +228,12 @@ pre.code{
         <div class="hint" style="margin-top:8px">
           Check what appears in the schedule. Drag or use the arrows to reorder. The first checked
           item becomes the principal commemoration for the title and the main section.
+          Write-ups and hymns are section 6.
         </div>
-        <div class="field" style="margin-top:12px">
+        <div class="field" style="margin-top:12px; margin-bottom:0">
           <label class="f" for="prinIn">Principal commemoration heading</label>
           <input type="text" id="prinIn" placeholder="Hieromartyr Irenaeus, Bishop of Lyons">
         </div>
-        <details>
-          <summary style="cursor:pointer; font-size:13px; color:var(--muted); font-weight:600">
-            Hymn (paste a troparion or kontakion)
-          </summary>
-          <div style="padding-top:10px">
-            <div class="field">
-              <label class="f" for="hymnLabel">Label line</label>
-              <input type="text" id="hymnLabel" placeholder="Kontakion - Tone 4 (Podoben: &quot;You were lifted up...&quot;)">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label class="f" for="hymnText">Hymn text (one line per verse)</label>
-              <textarea id="hymnText" placeholder="Paste from oca.org. Slashes in the source mark line breaks; put each verse on its own line."></textarea>
-              <div class="hint">Rendered as a blockquote with the label in bold beneath it. Left blank, the section is omitted.</div>
-            </div>
-          </div>
-        </details>
       </div>
     </div>
 
@@ -256,6 +253,10 @@ pre.code{
           </select>
           <div class="hint" id="ccHint"></div>
         </div>
+        <label style="display:flex; gap:8px; align-items:center; margin-bottom:8px">
+          <input type="checkbox" id="hoursIn" checked>
+          <span>Note the Third and Sixth Hours before Liturgy</span>
+        </label>
         <label style="display:flex; gap:8px; align-items:center">
           <input type="checkbox" id="noteIn" checked>
           <span>Include the alternation footnote</span>
@@ -264,12 +265,15 @@ pre.code{
     </div>
 
     <div class="panel">
-      <h2>4 &middot; Upcoming dates <span class="status" id="upStatus"></span></h2>
+      <h2>
+        <span>4 &middot; Upcoming dates <span class="status" id="upStatus"></span></span>
+        <button class="mini" id="addUp" type="button">+ Add date</button>
+      </h2>
       <div class="body">
         <div id="ulist" class="ulist"></div>
         <div class="hint" style="margin-top:8px">
-          Sundays and feast days for the next several weeks. Feast days carry their feast name;
-          ordinary Sundays show week and tone only.
+          Sundays and feast days for the next several weeks, all editable. Changing the bulletin
+          date rebuilds this list, though dates you added by hand are kept.
         </div>
       </div>
     </div>
@@ -279,6 +283,26 @@ pre.code{
       <div class="body">
         <div id="newsList"></div>
         <div class="hint" id="newsEmpty">Optional. With no items the News section is omitted entirely.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>6 &middot; Write-ups &amp; hymnography</h2>
+      <div class="body">
+        <div id="wlist" class="clist"></div>
+        <div class="hint" style="margin-top:8px">
+          Independent of the schedule above: a write-up can be included for a commemoration you
+          left off the schedule, and a scheduled commemoration needs no write-up.
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label class="f" for="hymnLabel">Hymn label line</label>
+          <input type="text" id="hymnLabel" placeholder="Kontakion - Tone 4 (Podoben: &quot;You were lifted up...&quot;)">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label class="f" for="hymnText">Hymn text (one line per verse)</label>
+          <textarea id="hymnText" placeholder="Paste from oca.org. Slashes in the source mark line breaks; put each verse on its own line."></textarea>
+          <div class="hint">Rendered as a blockquote with the label in bold beneath it. Left blank, the hymn is omitted.</div>
+        </div>
       </div>
     </div>
 
@@ -339,6 +363,7 @@ const PARISH = {
   liturgyTime: '10am',
   // A Saturday known to be CATECHISM. Parity of every other Saturday derives from it.
   confCatAnchor: '2026-08-22',
+  hoursNote: 'The Third and Sixth Hours begin approximately 20 minutes before the Divine Liturgy on Sundays.',
   confCatNote: 'Catechism and confession alternate every other Saturday after Vespers.'
 };
 
@@ -366,8 +391,10 @@ const state = {
   hymnText: '',
   vespers: true,
   confCat: 'normal',
+  showHours: true,
   showNote: true,
-  upcoming: [],          // [{y,m,d,label,tone,feast,level,included}]
+  // [{y,m,d,isSun,tone,level,time,included,manual,text,subs:[]}]
+  upcoming: [],
   news: [],              // [{id,title,html}]
   fmt: 'md',
   view: 'formatted',
@@ -545,14 +572,20 @@ function readingsUrl(o){
   return `https://www.oca.org/readings/daily/${o.y}/${pad(o.m)}/${pad(o.d)}`;
 }
 
-/** Schedule line for an upcoming date. Sundays get the liturgy/week/tone form;
- *  a weekday entry only earns a line because it is a feast, so it leads with
- *  the feast name and takes whatever service time is typed in. */
+/** Schedule line for an upcoming date. The descriptor lives in u.text, seeded
+ *  from the calendar and editable, so this is pure assembly. */
 function upcomingLine(u){
   const when = shortDate(u) + (u.time.trim() ? ', ' + u.time.trim() : '');
-  return u.isSun
-    ? `${when}: Divine Liturgy - ${u.label}${toneSuffix(u.tone)}`
-    : `${when}: ${u.feast || u.label}`;
+  return u.text.trim() ? `${when}: ${u.text.trim()}` : when;
+}
+/** Descriptor a freshly loaded upcoming row starts with. */
+function upcomingSeedText(info, o){
+  const isSun = dow(o) === 0;
+  const positional = (arr(info.titles)[0] || info.summary_title || '').trim();
+  const feast = (arr(info.feasts)[0] || info.summary_title || '').trim();
+  return isSun
+    ? `Divine Liturgy - ${positional}${toneSuffix(info.tone)}`
+    : feast;
 }
 
 /* ---- confession / catechism rotation ---- */
@@ -594,9 +627,10 @@ function buildModel(){
     readingsUrl: readingsUrl(sun)
   };
 
-  // Story block for the principal commemoration, plus any other checked stories
+  // Write-ups are chosen in section 6, independently of the schedule above, so
+  // this deliberately does not filter on c.included.
   const stories = state.commems
-    .filter(c => c.included && c.useStory && c.story.length)
+    .filter(c => c.useStory && c.story.length)
     .map(c => ({ name: c.name, paras: c.story.slice(0, Math.max(1, c.paraCount)) }));
 
   return {
@@ -606,7 +640,11 @@ function buildModel(){
     news: state.news.filter(n => n.title.trim() || stripHtml(n.html).trim()),
     saturday, service,
     upcoming: state.upcoming.filter(u => u.included),
-    note: state.showNote ? PARISH.confCatNote : null,
+    // Hours note first so it sits above the alternation footnote.
+    notes: [
+      state.showHours ? PARISH.hoursNote : null,
+      state.showNote  ? PARISH.confCatNote : null
+    ].filter(Boolean),
     hymn: state.hymnText.trim()
       ? { label: state.hymnLabel.trim(), lines: state.hymnText.split('\n').map(s => s.trim()).filter(Boolean) }
       : null,
@@ -658,10 +696,10 @@ function toMarkdown(M){
   }
   M.upcoming.forEach(u => {
     L.push('- **' + upcomingLine(u) + '**');
-    if (u.isSun && u.feast) L.push('\t- ' + u.feast);
+    u.subs.forEach(s => { if (s.trim()) L.push('\t- ' + s.trim()); });
   });
   L.push('');
-  if (M.note){ L.push('*' + M.note + '*'); L.push(''); }
+  M.notes.forEach(n => { L.push('*' + n + '*'); L.push(''); });
 
   if (M.principal){
     L.push('## ' + M.principal);
@@ -672,8 +710,11 @@ function toMarkdown(M){
     L.push('');
     if (M.hymn.label){ L.push('- **' + M.hymn.label + '**'); L.push(''); }
   }
-  M.stories.forEach((s, i) => {
-    if (M.stories.length > 1 && s.name !== M.principal){
+  M.stories.forEach(s => {
+    // Any write-up that is not the principal's needs its own name line, even
+    // when it is the only one included, or the paragraphs read as the
+    // principal's under the principal's heading.
+    if (s.name !== M.principal){
       L.push('**' + s.name + '**');
       L.push('');
     }
@@ -732,11 +773,14 @@ function toHtml(M){
   H.push('</ul></li>');
   M.upcoming.forEach(u => {
     H.push('<li><strong>' + e(upcomingLine(u)) + '</strong>');
-    if (u.isSun && u.feast) H.push('<ul><li>' + e(u.feast) + '</li></ul>');
+    const subs = u.subs.filter(s => s.trim());
+    if (subs.length){
+      H.push('<ul>' + subs.map(s => '<li>' + e(s.trim()) + '</li>').join('') + '</ul>');
+    }
     H.push('</li>');
   });
   H.push('</ul>');
-  if (M.note) H.push('<em class="note">' + e(M.note) + '</em>');
+  M.notes.forEach(n => H.push('<em class="note">' + e(n) + '</em>'));
 
   if (M.principal) H.push('<h2>' + e(M.principal) + '</h2>');
   if (M.hymn){
@@ -744,7 +788,7 @@ function toHtml(M){
     if (M.hymn.label) H.push('<p><strong>' + e(M.hymn.label) + '</strong></p>');
   }
   M.stories.forEach(s => {
-    if (M.stories.length > 1 && s.name !== M.principal){
+    if (s.name !== M.principal){
       H.push('<p><strong>' + e(s.name) + '</strong></p>');
     }
     s.paras.forEach(p => H.push('<p>' + e(p) + '</p>'));
@@ -917,20 +961,6 @@ function renderCommems(){
     const badges =
       (c.isFeast ? '<span class="badge feast">feast</span>' : '') +
       (i === firstIncluded ? '<span class="badge prin">principal</span>' : '');
-    const story = c.story.length ? `
-      <div class="story">
-        <div class="ctl">
-          <label style="display:flex; gap:6px; align-items:center">
-            <input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}>
-            include write-up
-          </label>
-          ${c.useStory ? `<span>paragraphs
-            <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
-                   data-para="${i}" style="width:52px; padding:2px 5px">
-            of ${c.story.length}</span>` : `<span>${c.story.length} paragraph${c.story.length>1?'s':''} available</span>`}
-        </div>
-        ${c.useStory ? `<div class="prev">${esc(c.story.slice(0, Math.max(1,c.paraCount)).join(' '))}</div>` : ''}
-      </div>` : '<div class="story">no write-up available</div>';
     return `
       <div class="crow ${c.included ? '' : 'off'}" draggable="true" data-i="${i}">
         <div class="top">
@@ -945,27 +975,21 @@ function renderCommems(){
             <button class="mini" data-dn="${i}" type="button" ${i===state.commems.length-1?'disabled':''}>&#9660;</button>
           </span>
         </div>
-        ${story}
       </div>`;
   }).join('');
 
   host.querySelectorAll('[data-inc]').forEach(el => el.onchange = () => {
     state.commems[+el.dataset.inc].included = el.checked;
-    syncPrincipal(); renderCommems(); renderOut();
+    syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
   });
-  // No re-render on input here, or the field loses focus mid-word.
+  // No re-render on input here, or the field loses focus mid-word. Section 6
+  // shows the same names, so patch its labels in place instead.
   host.querySelectorAll('[data-name]').forEach(el => el.oninput = () => {
-    state.commems[+el.dataset.name].name = el.value;
+    const i = +el.dataset.name;
+    state.commems[i].name = el.value;
+    const echo = document.querySelector(`#wlist [data-wname="${i}"]`);
+    if (echo) echo.textContent = el.value;
     syncPrincipal(); renderOut();
-  });
-  host.querySelectorAll('[data-story]').forEach(el => el.onchange = () => {
-    state.commems[+el.dataset.story].useStory = el.checked;
-    renderCommems(); renderOut();
-  });
-  host.querySelectorAll('[data-para]').forEach(el => el.oninput = () => {
-    const c = state.commems[+el.dataset.para];
-    c.paraCount = Math.max(1, Math.min(c.story.length, Number(el.value) || 1));
-    renderOut();
   });
   host.querySelectorAll('[data-up]').forEach(el => el.onclick = () => move(+el.dataset.up, -1));
   host.querySelectorAll('[data-dn]').forEach(el => el.onclick = () => move(+el.dataset.dn, 1));
@@ -981,15 +1005,64 @@ function renderCommems(){
       const [item] = state.commems.splice(dragIdx, 1);
       state.commems.splice(to, 0, item);
       dragIdx = null;
-      syncPrincipal(); renderCommems(); renderOut();
+      syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
     };
+  });
+}
+
+/* ===================================================================
+   UI: WRITE-UPS AND HYMNOGRAPHY (section 6)
+   Deliberately independent of the schedule checkboxes in section 2.
+   =================================================================== */
+function renderWriteups(){
+  const host = document.getElementById('wlist');
+  if (!state.commems.length){
+    host.innerHTML = '<div class="hint">No commemorations listed for this date.</div>';
+    return;
+  }
+  const principal = state.principal.trim();
+  host.innerHTML = state.commems.map((c, i) => {
+    const isPrin = c.name === principal;
+    if (!c.story.length){
+      return `<div class="crow off"><div class="top">
+        <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>
+        ${isPrin ? '<span class="badge prin">principal</span>' : ''}</span>
+        <span style="font-size:12px; color:var(--muted)">no write-up available</span>
+      </div></div>`;
+    }
+    return `
+      <div class="crow ${c.useStory ? '' : 'off'}">
+        <div class="top">
+          <input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}>
+          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>
+          ${isPrin ? '<span class="badge prin">principal</span>' : ''}</span>
+          <span style="font-size:12px; color:var(--muted)">
+            ${c.useStory ? `paragraphs
+              <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
+                     data-para="${i}" style="width:52px; padding:2px 5px">
+              of ${c.story.length}` : `${c.story.length} paragraph${c.story.length>1?'s':''}`}
+          </span>
+        </div>
+        ${c.useStory ? `<div class="story"><div class="prev">${
+          esc(c.story.slice(0, Math.max(1, c.paraCount)).join(' '))}</div></div>` : ''}
+      </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-story]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.story].useStory = el.checked;
+    renderWriteups(); renderOut();
+  });
+  host.querySelectorAll('[data-para]').forEach(el => el.oninput = () => {
+    const c = state.commems[+el.dataset.para];
+    c.paraCount = Math.max(1, Math.min(c.story.length, Number(el.value) || 1));
+    renderOut();
   });
 }
 function move(i, delta){
   const j = i + delta;
   if (j < 0 || j >= state.commems.length) return;
   const t = state.commems[i]; state.commems[i] = state.commems[j]; state.commems[j] = t;
-  syncPrincipal(); renderCommems(); renderOut();
+  syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
 }
 /** Keep the principal heading tracking the first checked item unless hand-edited. */
 let principalEdited = false;
@@ -1003,10 +1076,16 @@ function syncPrincipal(){
 /* ===================================================================
    UI: UPCOMING DATES
    =================================================================== */
+function sortUpcoming(){
+  state.upcoming.sort((a, b) =>
+    a.y - b.y || a.m - b.m || a.d - b.d || (a.manual ? 1 : 0) - (b.manual ? 1 : 0));
+}
 async function loadUpcoming(){
   const st = document.getElementById('upStatus');
   st.textContent = 'loading';
   st.className = 'status';
+  // Hand-added rows are user data and survive a date change, including a failure.
+  const kept = state.upcoming.filter(u => u.manual);
   try{
     const start = addDays(state.date, 1);
     const end   = addDays(state.date, 42);
@@ -1034,50 +1113,115 @@ async function loadUpcoming(){
       const feastName = (feasts[0] || info.summary_title || '').trim();
       out.push({
         y:o.y, m:o.m, d:o.d, isSun,
-        label: (arr(info.titles)[0] || info.summary_title || '').trim(),
         tone: info.tone,
-        // Sundays name the feast as a sub-bullet; weekday entries ARE the feast.
-        feast: isSun ? ((lvl >= 5 && feasts.length) ? feastName : '') : feastName,
         level: lvl,
+        manual: false,
+        text: upcomingSeedText(info, o),
+        // A Sunday names its feast as a sub-point; a weekday entry IS the feast,
+        // so the name is already in the main line.
+        subs: (isSun && lvl >= 5 && feasts.length) ? [feastName] : [],
         time: isSun ? PARISH.liturgyTime : '',
         // Pre-check the next Sunday and any great feast; the rest is opt-in.
         included: (isSun && i <= 7) || lvl >= 6
       });
     }
-    state.upcoming = out;
+    state.upcoming = out.concat(kept);
+    sortUpcoming();
     st.textContent = '';
     renderUpcoming();
   }catch(err){
     st.textContent = 'unavailable';
     st.className = 'status err';
-    state.upcoming = [];
+    state.upcoming = kept;
+    sortUpcoming();
     renderUpcoming();
   }
   renderOut();
 }
 function renderUpcoming(){
   const host = document.getElementById('ulist');
-  if (!state.upcoming.length){ host.innerHTML = '<div class="hint">Nothing to show.</div>'; return; }
-  host.innerHTML = state.upcoming.map((u, i) => `
-    <div class="urow">
-      <input type="checkbox" data-up="${i}" ${u.included ? 'checked' : ''} id="up${i}">
-      <label class="meta" for="up${i}">
-        <strong>${esc(shortDate(u))}</strong>
-        ${u.isSun ? `&middot; ${esc(u.label)}, Tone ${u.tone}` : `&middot; ${esc(u.feast || u.label)}`}
-        ${u.isSun && u.feast ? `<br><span class="fx">${esc(u.feast)}</span>` : ''}
-        ${!u.isSun ? `<br><span class="fx">${esc(u.level >= 6 ? 'great feast' : u.level >= 5 ? 'vigil rank' : '')}</span>` : ''}
-      </label>
-      ${u.isSun ? '' : `<input type="text" data-time="${i}" value="${esc(u.time)}"
-          placeholder="time" style="flex:0 0 70px; padding:2px 6px; font-size:12px">`}
-    </div>`).join('');
+  if (!state.upcoming.length){
+    host.innerHTML = '<div class="hint">Nothing to show. Use + Add date to enter one by hand.</div>';
+    return;
+  }
+  host.innerHTML = state.upcoming.map((u, i) => {
+    const rank = u.manual ? 'added by hand'
+               : u.level >= 6 ? 'great feast'
+               : u.level >= 5 ? 'vigil rank' : '';
+    return `
+    <div class="urow ${u.included ? '' : 'off'}">
+      <input type="checkbox" data-up="${i}" ${u.included ? 'checked' : ''}>
+      <div class="meta">
+        <div class="uhead">
+          ${u.manual
+            ? `<input type="date" data-date="${i}" value="${iso(u)}" class="udate">`
+            : `<strong>${esc(shortDate(u))}</strong>`}
+          ${rank ? `<span class="fx">${rank}</span>` : ''}
+          <span style="flex:1"></span>
+          <input type="text" data-time="${i}" value="${esc(u.time)}" placeholder="time" class="utime">
+          <button class="mini" data-rm="${i}" type="button" title="Remove this date">&times;</button>
+        </div>
+        <input type="text" data-text="${i}" value="${esc(u.text)}" class="utext"
+               placeholder="${u.manual ? 'Vesperal Liturgy for ...' : 'service description'}">
+        ${u.subs.map((s, j) => `
+          <div class="usub">
+            <span class="dash">&mdash;</span>
+            <input type="text" data-sub="${i}.${j}" value="${esc(s)}" placeholder="sub-point">
+            <button class="mini" data-subrm="${i}.${j}" type="button">&times;</button>
+          </div>`).join('')}
+        <button class="mini addsub" data-addsub="${i}" type="button">+ sub-point</button>
+      </div>
+    </div>`;
+  }).join('');
+
   host.querySelectorAll('[data-up]').forEach(el => el.onchange = () => {
     state.upcoming[+el.dataset.up].included = el.checked;
-    renderOut();
+    renderUpcoming(); renderOut();
+  });
+  // Text and time never re-render, or the field loses focus mid-word.
+  host.querySelectorAll('[data-text]').forEach(el => el.oninput = () => {
+    state.upcoming[+el.dataset.text].text = el.value; renderOut();
   });
   host.querySelectorAll('[data-time]').forEach(el => el.oninput = () => {
-    state.upcoming[+el.dataset.time].time = el.value;
-    renderOut();
+    state.upcoming[+el.dataset.time].time = el.value; renderOut();
   });
+  host.querySelectorAll('[data-sub]').forEach(el => el.oninput = () => {
+    const [i, j] = el.dataset.sub.split('.').map(Number);
+    state.upcoming[i].subs[j] = el.value; renderOut();
+  });
+  // Structural changes do re-render.
+  host.querySelectorAll('[data-date]').forEach(el => el.onchange = () => {
+    const p = el.value.split('-').map(Number);
+    if (p.length !== 3 || !p[0]) return;
+    const u = state.upcoming[+el.dataset.date];
+    u.y = p[0]; u.m = p[1]; u.d = p[2];
+    u.isSun = dow(u) === 0;
+    sortUpcoming(); renderUpcoming(); renderOut();
+  });
+  host.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => {
+    state.upcoming.splice(+el.dataset.rm, 1);
+    renderUpcoming(); renderOut();
+  });
+  host.querySelectorAll('[data-addsub]').forEach(el => el.onclick = () => {
+    state.upcoming[+el.dataset.addsub].subs.push('');
+    renderUpcoming(); renderOut();
+  });
+  host.querySelectorAll('[data-subrm]').forEach(el => el.onclick = () => {
+    const [i, j] = el.dataset.subrm.split('.').map(Number);
+    state.upcoming[i].subs.splice(j, 1);
+    renderUpcoming(); renderOut();
+  });
+}
+function addUpcoming(){
+  const o = addDays(state.date, 7);
+  state.upcoming.push({
+    y:o.y, m:o.m, d:o.d, isSun: dow(o) === 0,
+    tone: 0, level: 0, manual: true,
+    // Blank time: a hand-added date is usually an evening service, and a wrong
+    // prefilled 10am is worse than an empty field the line renders without.
+    text: '', subs: [], time: '', included: true
+  });
+  sortUpcoming(); renderUpcoming(); renderOut();
 }
 
 /* ===================================================================
@@ -1253,6 +1397,7 @@ async function selectDate(o){
     st.textContent = lvl >= 5 ? day.feast_level_description : '';
     st.className = 'status';
     renderCommems();
+    renderWriteups();
     renderOut();
     loadUpcoming();
   }catch(err){
@@ -1260,6 +1405,7 @@ async function selectDate(o){
     st.textContent = 'orthocal.info unreachable';
     st.className = 'status err';
     renderCommems();
+    renderWriteups();
     document.getElementById('out').innerHTML =
       '<div class="hint">Could not reach orthocal.info. Check the connection and pick the date again.</div>';
   }
@@ -1281,13 +1427,18 @@ function wire(){
   $('sunBtn').onclick = () => selectDate(nextSunday());
 
   $('weekIn').oninput = e => { state.weekDesc = e.target.value; renderOut(); };
-  $('prinIn').oninput = e => { principalEdited = true; state.principal = e.target.value; renderOut(); };
+  $('prinIn').oninput = e => {
+    principalEdited = true; state.principal = e.target.value;
+    renderWriteups(); renderOut();
+  };
   $('hymnLabel').oninput = e => { state.hymnLabel = e.target.value; renderOut(); };
   $('hymnText').oninput  = e => { state.hymnText  = e.target.value; renderOut(); };
 
   $('vespIn').onchange = e => { state.vespers = e.target.checked; renderOut(); };
   $('ccIn').onchange   = e => { state.confCat = e.target.value; renderOut(); };
-  $('noteIn').onchange = e => { state.showNote = e.target.checked; renderOut(); };
+  $('hoursIn').onchange = e => { state.showHours = e.target.checked; renderOut(); };
+  $('noteIn').onchange  = e => { state.showNote  = e.target.checked; renderOut(); };
+  $('addUp').onclick    = addUpcoming;
 
   $('addNews').onclick = () => {
     state.news.push({ id: ++newsSeq, title:'', html:'' });

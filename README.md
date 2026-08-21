@@ -72,6 +72,9 @@ Standing content lives in the `PARISH` object at the top of the `<script>` block
 church name, troparion, clergy contact, address, service times, and
 `confCatAnchor`.
 
+`hoursNote` and `confCatNote` are the two standing footnotes under the schedule, each
+with its own checkbox in Section 3. The Hours note renders above the catechism note.
+
 `confCatAnchor` is a Saturday known to be **catechism**. The confession/catechism
 alternation for every other Saturday is derived from it. If you use "skip and push
 forward" and want the shift to stick for later weeks, move `confCatAnchor` forward
@@ -92,6 +95,30 @@ sensible.
 House style is enforced by the templates rather than by anyone remembering it:
 no em dashes in generated text, no bold on schedule sub-bullets, tab-indented
 nesting, blockquote poetry in the footer.
+
+## Panel layout
+
+The two decisions the panels separate:
+
+- **Section 2 (Commemorations)** chooses what appears in the schedule and which
+  commemoration names the title. Selection, ordering, and name editing only.
+- **Section 6 (Write-ups & hymnography)** chooses what appears in the body. It is
+  deliberately independent: a write-up can be included for a commemoration left off
+  the schedule, and a scheduled commemoration needs no write-up. Any write-up that is
+  not the principal's is printed under its own bold name line so the paragraphs are
+  never misattributed.
+
+Renaming or reordering in Section 2 is reflected in Section 6 immediately.
+
+## Upcoming dates
+
+Section 4 seeds itself from the calendar with Sundays plus vigil-rank and greater
+feasts for the next six weeks, then gets out of the way. Every row's date text, service
+time, description, and sub-points are editable, rows can be removed, and `+ Add date`
+enters one by hand with its own date picker.
+
+Changing the bulletin date rebuilds the derived rows and discards edits to them.
+Rows you added by hand are kept, including when orthocal is unreachable.
 
 ## Editing after the fact
 
