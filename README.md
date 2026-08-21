@@ -20,9 +20,8 @@ python3 -m http.server 8731
 
 Then visit `http://127.0.0.1:8731/bulletin.html`.
 
-Deploying means uploading that one file. It works from any subpath. At runtime it
-requests `orthocal.info` for the calendar and `livesofthesaintscalendar.com` for
-hymnography and icons, and nothing else.
+Deploying means uploading that one file. It works from any subpath and requests
+nothing but `orthocal.info`.
 
 Note: the "Copy for Realm" button uses the async clipboard API, which browsers
 only allow on `https://` or `localhost`. Opened straight off the disk with
@@ -56,38 +55,29 @@ including 7/19 where a saint's readings competed with the resurrectional pair.
 Scripture references are converted from orthocal's `15.1-11` style to the house
 `15:1-11` style.
 
-### Hymnography and icons
+### Hymns
 
-Troparia, kontakia, prayers, and icon images come from
-[livesofthesaintscalendar.com](https://www.livesofthesaintscalendar.com):
+Hymns are typed or pasted in by hand, under whichever commemoration they belong to in
+Section 6. Any commemoration can carry any number of hymns, each with its own label
+line and verses (one per line). A hymn under a commemoration other than the principal
+is labelled with that saint's name, so a blockquote is never misattributed. There is
+also a standalone pair at the bottom of Section 6 for a hymn tied to no commemoration,
+which renders last.
 
-- `GET /calendar/{YYYY-MM-DD}` once per date, for the day's saints with their slugs
-  and `iconUrl`s
-- `GET /saints/{slug}/hymnography` per matched saint, for `troparionHtml`,
-  `troparionMode`, `kontakionHtml`, and `prayerHtml`
-
-Commemorations are matched to that source's saints by significant-word overlap on the
-name. Section 6 offers only the hymns the source actually returned, so an absent
-checkbox means "not available", never "not fetched". Unmatched commemorations say so.
-
-**Nothing else from that source reaches the bulletin** -- no saint links, bios,
-countries, or other fields. Translation provenance (`troparionSource`) is shown in the
-UI only, as a hint, so you can see where a text came from.
-
-The manual hymn fields remain, for pasting a text from oca.org or anywhere else. They
-render after the fetched hymns.
-
-**The API key is baked into `bulletin.html`.** This page has no backend, so it cannot
-keep a secret: anyone who views source on the deployed site can read the key, and it is
-in this repository's git history. That is an accepted trade for a read-only key that
-exists as a rate-limit speedbump. Recycling it means editing the `LOTS.key` line and
-committing again. With the key blank, hymn and icon lookup is simply disabled and the
-rest of the app works unchanged.
+Automatic hymnography was investigated and rejected. livesofthesaintscalendar.com has
+an API with a `hymnography` endpoint, but measured against this parish's own 2026
+bulletins it returned any saint at all on only 7 of 22 dates, and on those 7 the saint
+was almost never the one the bulletin was about (asking for 2026-08-09, Herman of
+Alaska, yields Apostle Matthias). Its whole database is 139 saints, none of which carry
+an `iconUrl`, and Herman of Alaska himself has empty hymnography fields. Not worth
+wiring.
 
 ### What this does not include
 
 Per-saint OCA hyperlinks. The OCA numeric IDs live only on oca.org, which blocks
 cross-origin browser requests.
+
+Automatic hymn lookup and saint icons, for the reasons above.
 
 The saint write-ups are orthocal's text, not the OCA Lives of the Saints text.
 They are shorter and occasionally differ on detail (dates of birth, for example).
