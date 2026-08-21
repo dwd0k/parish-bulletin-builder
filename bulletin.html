@@ -233,11 +233,10 @@ pre.code{
         <div id="clist" class="clist"></div>
         <div class="hint" style="margin-top:8px">
           Check what appears in the schedule. Drag or use the arrows to reorder. The first checked
-          item becomes the principal commemoration for the title and the main section.
-          Write-ups and hymns are section 6.
+          item names the title and filename. Write-ups and hymns are section 6.
         </div>
         <div class="field" style="margin-top:12px; margin-bottom:0">
-          <label class="f" for="prinIn">Principal commemoration heading</label>
+          <label class="f" for="prinIn">Commemoration for the title and filename</label>
           <input type="text" id="prinIn" placeholder="Hieromartyr Irenaeus, Bishop of Lyons">
         </div>
       </div>
@@ -652,11 +651,23 @@ function buildModel(){
     readingsUrl: readingsUrl(sun)
   };
 
-  // Write-ups are chosen in section 6, independently of the schedule above, so
-  // this deliberately does not filter on c.included.
-  const stories = state.commems
-    .filter(c => c.useStory && c.story.length)
-    .map(c => ({ name: c.name, paras: c.story.slice(0, Math.max(1, c.paraCount)) }));
+  // Section 6 chooses body content independently of the schedule, so this
+  // deliberately does not filter on c.included. Grouped by commemoration so a
+  // write-up and its hymns always sit under the name they belong to, and every
+  // entry is treated alike -- no commemoration owns the section.
+  const entries = state.commems.map(c => ({
+    name: c.name,
+    hymns: c.hymns
+      .map(h => ({ label: h.label.trim(), lines: verseLines(h.text) }))
+      .filter(h => h.lines.length),
+    paras: (c.useStory && c.story.length)
+      ? c.story.slice(0, Math.max(1, c.paraCount)) : []
+  })).filter(e => e.hymns.length || e.paras.length);
+
+  // A hymn belonging to no commemoration, rendered after the entries.
+  const extraLines = verseLines(state.hymnText);
+  const extraHymns = extraLines.length
+    ? [{ label: state.hymnLabel.trim(), lines: extraLines }] : [];
 
   return {
     date: sun, weekDesc, principal,
@@ -670,8 +681,9 @@ function buildModel(){
       state.showHours ? PARISH.hoursNote : null,
       state.showNote  ? PARISH.confCatNote : null
     ].filter(Boolean),
-    hymns: buildHymns(principal),
-    stories,
+    entries, extraHymns,
+    hasBody: entries.length > 0 || extraHymns.length > 0,
+    hasParas: entries.some(e => e.paras.length > 0),
     readMore: readingsUrl(sun)
   };
 }
@@ -679,21 +691,9 @@ function stripHtml(h){
   const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || '';
 }
 
-/** Hymns in commemoration order, then any not tied to a commemoration. A hymn
- *  belonging to anyone but the principal is labelled with its saint so the
- *  blockquote is never misattributed. */
-function buildHymns(principal){
-  const out = [];
-  const add = (label, text, owner) => {
-    const lines = String(text || '').split('\n').map(t => t.trim()).filter(Boolean);
-    if (!lines.length) return;
-    let lab = String(label || '').trim();
-    if (owner && owner !== principal) lab = lab ? lab + ' (' + owner + ')' : owner;
-    out.push({ label: lab, lines });
-  };
-  state.commems.forEach(c => c.hymns.forEach(h => add(h.label, h.text, c.name)));
-  add(state.hymnLabel, state.hymnText, null);
-  return out;
+/** A hymn textarea into blockquote lines, one verse per line. */
+function verseLines(text){
+  return String(text || '').split('\n').map(t => t.trim()).filter(Boolean);
 }
 
 /* ===================================================================
@@ -735,34 +735,34 @@ function toMarkdown(M){
     L.push('\t- Readings: [' + M.service.readings.join('; ') + '](' + M.service.readingsUrl + ')');
   }
   M.upcoming.forEach(u => {
-    L.push('- **' + upcomingLine(u) + '**');
+    // A row with no time is there for information, not as a service. Italic and
+    // unbolded so nobody reads it as "there is a service that day".
+    const mark = u.time.trim() ? '**' : '*';
+    L.push('- ' + mark + upcomingLine(u) + mark);
     u.subs.forEach(s => { if (s.trim()) L.push('\t- ' + s.trim()); });
   });
   L.push('');
   M.notes.forEach(n => { L.push('*' + n + '*'); L.push(''); });
 
-  if (M.principal){
-    L.push('## ' + M.principal);
+  if (M.hasBody){
+    L.push('## Commemorations');
     L.push('');
-  }
-  M.hymns.forEach(h => {
-    h.lines.forEach(l => L.push('> ' + l));
-    L.push('');
-    if (h.label){ L.push('- **' + h.label + '**'); L.push(''); }
-  });
-  M.stories.forEach(s => {
-    // Any write-up that is not the principal's needs its own name line, even
-    // when it is the only one included, or the paragraphs read as the
-    // principal's under the principal's heading.
-    if (s.name !== M.principal){
-      L.push('**' + s.name + '**');
+    const hymnOut = h => {
+      h.lines.forEach(l => L.push('> ' + l));
+      L.push('');
+      if (h.label){ L.push('- **' + h.label + '**'); L.push(''); }
+    };
+    M.entries.forEach(en => {
+      L.push('**' + en.name + '**');
+      L.push('');
+      en.hymns.forEach(hymnOut);
+      en.paras.forEach(p => { L.push(p); L.push(''); });
+    });
+    M.extraHymns.forEach(hymnOut);
+    if (M.hasParas){
+      L.push('[**read more**](' + M.readMore + ')');
       L.push('');
     }
-    s.paras.forEach(p => { L.push(p); L.push(''); });
-  });
-  if (M.stories.length){
-    L.push('[**read more**](' + M.readMore + ')');
-    L.push('');
   }
 
   L.push('+ + +');
@@ -812,7 +812,8 @@ function toHtml(M){
   }
   H.push('</ul></li>');
   M.upcoming.forEach(u => {
-    H.push('<li><strong>' + e(upcomingLine(u)) + '</strong>');
+    const tag = u.time.trim() ? 'strong' : 'em';
+    H.push('<li><' + tag + '>' + e(upcomingLine(u)) + '</' + tag + '>');
     const subs = u.subs.filter(s => s.trim());
     if (subs.length){
       H.push('<ul>' + subs.map(s => '<li>' + e(s.trim()) + '</li>').join('') + '</ul>');
@@ -822,19 +823,21 @@ function toHtml(M){
   H.push('</ul>');
   M.notes.forEach(n => H.push('<em class="note">' + e(n) + '</em>'));
 
-  if (M.principal) H.push('<h2>' + e(M.principal) + '</h2>');
-  M.hymns.forEach(h => {
-    H.push('<blockquote>' + h.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
-    if (h.label) H.push('<p><strong>' + e(h.label) + '</strong></p>');
-  });
-  M.stories.forEach(s => {
-    if (s.name !== M.principal){
-      H.push('<p><strong>' + e(s.name) + '</strong></p>');
+  if (M.hasBody){
+    H.push('<h2>Commemorations</h2>');
+    const hymnOut = h => {
+      H.push('<blockquote>' + h.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
+      if (h.label) H.push('<p><strong>' + e(h.label) + '</strong></p>');
+    };
+    M.entries.forEach(en => {
+      H.push('<p><strong>' + e(en.name) + '</strong></p>');
+      en.hymns.forEach(hymnOut);
+      en.paras.forEach(p => H.push('<p>' + e(p) + '</p>'));
+    });
+    M.extraHymns.forEach(hymnOut);
+    if (M.hasParas){
+      H.push('<p><a href="' + e(M.readMore) + '"><strong>read more</strong></a></p>');
     }
-    s.paras.forEach(p => H.push('<p>' + e(p) + '</p>'));
-  });
-  if (M.stories.length){
-    H.push('<p><a href="' + e(M.readMore) + '"><strong>read more</strong></a></p>');
   }
 
   H.push('<div class="div">+ + +</div>');
@@ -1060,9 +1063,9 @@ function renderWriteups(){
     host.innerHTML = '<div class="hint">No commemorations listed for this date.</div>';
     return;
   }
-  const principal = state.principal.trim();
+  // No badge here: with the body section named generically, no commemoration
+  // owns it, so every box behaves and reads the same way.
   host.innerHTML = state.commems.map((c, i) => {
-    const badge = c.name === principal ? '<span class="badge prin">principal</span>' : '';
     const active = c.useStory || c.hymns.length > 0;
     const storyCtl = c.story.length
       ? `<input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}
@@ -1080,7 +1083,7 @@ function renderWriteups(){
       <div class="crow ${active ? '' : 'off'}">
         <div class="top">
           ${storyCtl}
-          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>${badge}</span>
+          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span></span>
           <span style="font-size:12px; color:var(--muted)">${storyInfo}</span>
         </div>
         ${c.useStory ? `<div class="story"><div class="prev">${

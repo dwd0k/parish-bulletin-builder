@@ -59,10 +59,9 @@ Scripture references are converted from orthocal's `15.1-11` style to the house
 
 Hymns are typed or pasted in by hand, under whichever commemoration they belong to in
 Section 6. Any commemoration can carry any number of hymns, each with its own label
-line and verses (one per line). A hymn under a commemoration other than the principal
-is labelled with that saint's name, so a blockquote is never misattributed. There is
-also a standalone pair at the bottom of Section 6 for a hymn tied to no commemoration,
-which renders last.
+line and verses (one per line). There is also a standalone pair at the bottom of
+Section 6 for a hymn tied to no commemoration, which renders last and persists across
+date changes.
 
 Automatic hymnography was investigated and rejected. livesofthesaintscalendar.com has
 an API with a `hymnography` endpoint, but measured against this parish's own 2026
@@ -121,11 +120,19 @@ The two decisions the panels separate:
   commemoration names the title. Selection, ordering, and name editing only.
 - **Section 6 (Write-ups & hymns)** chooses what appears in the body. It is
   deliberately independent: a write-up can be included for a commemoration left off
-  the schedule, and a scheduled commemoration needs no write-up. Any write-up that is
-  not the principal's is printed under its own bold name line so the paragraphs are
-  never misattributed.
+  the schedule, and a scheduled commemoration needs no write-up.
 
 Renaming or reordering in Section 2 is reflected in Section 6 immediately.
+
+## The Commemorations section
+
+The body section is headed simply "Commemorations" and every entry is treated alike:
+each commemoration that has a write-up or a hymn gets its own bold name line, with its
+hymns and paragraphs beneath it. No commemoration owns the section, so nothing can end
+up reading as though it belonged to a different saint. Select nothing in Section 6 and
+the whole section is omitted.
+
+The commemoration named in Section 2 drives only the title and the filename.
 
 ## Upcoming dates
 
@@ -136,6 +143,10 @@ enters one by hand with its own date picker.
 
 Changing the bulletin date rebuilds the derived rows and discards edits to them.
 Rows you added by hand are kept, including when orthocal is unreachable.
+
+A row with no service time renders italic and unbolded rather than bold. It is on the
+list because the day matters, not because there is a service, and the styling keeps
+anyone from reading it as one. Filling in a time makes the line bold.
 
 ## Editing after the fact
 
