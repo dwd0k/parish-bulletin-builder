@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulletin Builder - St. Andrew Orthodox Church</title>
+<style>
+/* ===================================================================
+   STYLES
+   =================================================================== */
+:root{
+  --bg:#f6f5f2; --panel:#fff; --ink:#23201c; --muted:#6d675f;
+  --line:#ddd8d0; --accent:#7b1113; --accent-soft:#f3e4e4;
+  --ok:#2c6e49; --radius:8px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+header.app{
+  background:var(--accent); color:#fff; padding:14px 20px;
+  display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+}
+header.app h1{margin:0; font-size:17px; font-weight:600; letter-spacing:.01em}
+header.app .sub{font-size:13px; opacity:.85}
+.wrap{max-width:1400px; margin:0 auto; padding:18px; display:grid; grid-template-columns:minmax(380px,1fr) minmax(420px,1.1fr); gap:18px; align-items:start}
+@media (max-width:1000px){ .wrap{grid-template-columns:1fr} }
+
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:16px}
+.panel > h2{
+  margin:0; padding:11px 14px; font-size:13px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.panel .body{padding:14px}
+.right .panel{position:sticky; top:18px}
+
+label.f{display:block; font-size:12px; font-weight:600; color:var(--muted); margin:0 0 4px}
+input[type=text],input[type=date],textarea,select{
+  width:100%; font:inherit; color:inherit; background:#fff;
+  border:1px solid var(--line); border-radius:6px; padding:7px 9px;
+}
+textarea{resize:vertical; min-height:70px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft); border-color:var(--accent)}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row > *{flex:1 1 0; min-width:120px}
+.field{margin-bottom:12px}
+.hint{font-size:12px; color:var(--muted); margin-top:4px}
+
+button{
+  font:inherit; cursor:pointer; background:#fff; color:var(--ink);
+  border:1px solid var(--line); border-radius:6px; padding:6px 11px;
+}
+button:hover{background:#faf8f5; border-color:#c4bdb2}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+button.primary:hover{background:#8f1517}
+button.mini{padding:2px 7px; font-size:12px; line-height:1.4}
+button[disabled]{opacity:.45; cursor:not-allowed}
+
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.seg button{border:0; border-radius:0; padding:5px 12px; font-size:13px; background:#fff}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent); color:#fff; font-weight:600}
+
+/* ---- calendar ---- */
+.calbox{position:relative}
+.cal{
+  position:absolute; z-index:20; top:calc(100% + 6px); left:0; width:300px;
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:0 10px 30px rgba(0,0,0,.14); padding:10px;
+}
+.cal .nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+.cal .nav strong{font-size:13px}
+.cal .grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px}
+.cal .dow{font-size:10px; text-align:center; color:var(--muted); font-weight:700; padding:2px 0}
+.cal .d{
+  position:relative; aspect-ratio:1; border:0; border-radius:5px; background:transparent;
+  font-size:13px; padding:0; display:flex; align-items:center; justify-content:center;
+}
+.cal .d:hover{background:#f0ece6}
+.cal .d.sun{color:var(--accent); font-weight:700; background:#fbf5f5}
+.cal .d.sel{background:var(--accent)!important; color:#fff!important}
+.cal .d.pad{visibility:hidden}
+.cal .d .dot{position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:#b8860b}
+.cal .d.sel .dot{background:#fff}
+.cal .legend{font-size:11px; color:var(--muted); margin-top:8px; display:flex; gap:10px; align-items:center}
+
+/* ---- commemoration rows ---- */
+.clist{display:flex; flex-direction:column; gap:6px}
+.crow{
+  border:1px solid var(--line); border-radius:6px; background:#fdfcfa; padding:8px 9px;
+}
+.crow.dragover{border-color:var(--accent); background:var(--accent-soft)}
+.crow.off{opacity:.55}
+.crow .top{display:flex; align-items:flex-start; gap:8px}
+.crow .grip{cursor:grab; color:#b6afa4; font-size:14px; line-height:1.2; user-select:none; padding-top:2px}
+.crow .nm{flex:1; font-size:14px; display:flex; align-items:center; gap:2px; flex-wrap:wrap}
+.crow .nmin{border:1px solid transparent; background:transparent; padding:2px 4px; font-size:14px; flex:1 1 180px; min-width:120px}
+.crow .nmin:hover{border-color:var(--line); background:#fff}
+.crow .nmin:focus{border-color:var(--accent); background:#fff}
+.crow .badge{
+  display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; padding:1px 5px; border-radius:3px; margin-left:6px; vertical-align:1px;
+}
+.badge.feast{background:var(--accent-soft); color:var(--accent)}
+.badge.prin{background:#e6efe8; color:var(--ok)}
+.crow .arrows{display:flex; flex-direction:column; gap:2px}
+.crow .arrows button{padding:0 5px; font-size:10px; line-height:14px}
+.crow .story{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); font-size:12px; color:var(--muted)}
+.crow .story .ctl{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.crow .story .prev{margin-top:5px; color:var(--ink); font-size:12.5px; max-height:64px; overflow:hidden}
+
+/* ---- upcoming ---- */
+.ulist{display:flex; flex-direction:column; gap:4px; max-height:260px; overflow:auto}
+.urow{display:flex; align-items:flex-start; gap:8px; font-size:13.5px; padding:4px 2px; border-bottom:1px solid #f0ece6}
+.urow .meta{flex:1}
+.urow .fx{font-size:12px; color:var(--accent)}
+
+/* ---- news ---- */
+.news-item{border:1px solid var(--line); border-radius:6px; padding:10px; margin-bottom:10px; background:#fdfcfa}
+.toolbar{display:flex; gap:4px; margin:6px 0}
+.toolbar button{padding:2px 9px; font-size:13px; font-weight:600; min-width:30px}
+.editor{
+  min-height:70px; border:1px solid var(--line); border-radius:6px; padding:8px 9px;
+  background:#fff; font-size:14px;
+}
+.editor:focus{outline:2px solid var(--accent-soft); border-color:var(--accent)}
+.editor ul{margin:.3em 0; padding-left:1.4em}
+.editor:empty:before{content:attr(data-ph); color:#b6afa4}
+
+/* ---- output ---- */
+.outhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--line)}
+.out{padding:16px 18px; max-height:calc(100vh - 220px); overflow:auto}
+pre.code{
+  margin:0; white-space:pre-wrap; word-break:break-word;
+  font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; color:#332f2a;
+}
+.preview{font-size:14.5px}
+.preview h1{font-size:20px; margin:.2em 0 .5em}
+.preview h2{font-size:16px; margin:1.2em 0 .4em; padding-bottom:3px; border-bottom:1px solid var(--line)}
+.preview ul{margin:.35em 0; padding-left:1.5em}
+.preview ul ul{margin:.15em 0}
+.preview li{margin:.15em 0}
+.preview blockquote{
+  margin:.6em 0; padding:.1em 0 .1em 12px; border-left:3px solid var(--accent-soft);
+  color:#463f38; font-style:italic;
+}
+.preview blockquote p{margin:.25em 0}
+.preview .fm{
+  background:#f6f5f2; border:1px solid var(--line); border-radius:6px; padding:8px 10px;
+  font:12px/1.5 ui-monospace,Menlo,monospace; color:var(--muted); margin-bottom:14px;
+}
+.preview .div{text-align:center; color:var(--muted); letter-spacing:.4em; margin:1.6em 0 1em}
+.preview .fine{font-size:13px; color:var(--muted)}
+.preview em.note{display:block; margin:.8em 0; color:var(--muted)}
+
+.fname{
+  display:flex; gap:8px; align-items:center; font:12.5px/1.4 ui-monospace,Menlo,monospace;
+  background:#f6f5f2; border:1px solid var(--line); border-radius:6px; padding:7px 9px;
+}
+.fname code{flex:1; word-break:break-all}
+.status{font-size:12.5px; color:var(--muted); min-height:16px}
+.status.err{color:var(--accent); font-weight:600}
+.toast{
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:#23201c; color:#fff; padding:9px 16px; border-radius:20px; font-size:13.5px;
+  opacity:0; pointer-events:none; transition:opacity .18s; z-index:99;
+}
+.toast.on{opacity:1}
+.spin{display:inline-block; width:11px; height:11px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp .7s linear infinite; vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>Weekly Bulletin Builder</h1>
+  <span class="sub">Saint Andrew the First-Called Orthodox Church &middot; nothing is saved, copy the output when you are done</span>
+</header>
+
+<div class="wrap">
+  <!-- ============ LEFT: CONTROLS ============ -->
+  <div class="left">
+
+    <div class="panel">
+      <h2>1 &middot; Date <span id="dayStatus" class="status"></span></h2>
+      <div class="body">
+        <div class="calbox">
+          <div class="row">
+            <div style="flex:2 1 180px">
+              <label class="f" for="dateIn">Bulletin date</label>
+              <input type="text" id="dateIn" readonly autocomplete="off">
+            </div>
+            <div style="flex:0 0 auto; align-self:flex-end">
+              <button id="calBtn" type="button">Calendar</button>
+            </div>
+            <div style="flex:0 0 auto; align-self:flex-end">
+              <button id="sunBtn" type="button">Next Sunday</button>
+            </div>
+          </div>
+          <div id="cal" class="cal" hidden></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label class="f" for="weekIn">Week description (title and filename)</label>
+          <input type="text" id="weekIn" placeholder="12th Week after Pentecost">
+          <div class="hint">Auto-filled from the calendar. Edit freely, e.g. &ldquo;Palm Sunday &amp; Holy Week&rdquo;.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2 &middot; Commemorations <span class="status" id="commStatus"></span></h2>
+      <div class="body">
+        <div id="clist" class="clist"></div>
+        <div class="hint" style="margin-top:8px">
+          Check what appears in the schedule. Drag or use the arrows to reorder. The first checked
+          item becomes the principal commemoration for the title and the main section.
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label class="f" for="prinIn">Principal commemoration heading</label>
+          <input type="text" id="prinIn" placeholder="Hieromartyr Irenaeus, Bishop of Lyons">
+        </div>
+        <details>
+          <summary style="cursor:pointer; font-size:13px; color:var(--muted); font-weight:600">
+            Hymn (paste a troparion or kontakion)
+          </summary>
+          <div style="padding-top:10px">
+            <div class="field">
+              <label class="f" for="hymnLabel">Label line</label>
+              <input type="text" id="hymnLabel" placeholder="Kontakion - Tone 4 (Podoben: &quot;You were lifted up...&quot;)">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label class="f" for="hymnText">Hymn text (one line per verse)</label>
+              <textarea id="hymnText" placeholder="Paste from oca.org. Slashes in the source mark line breaks; put each verse on its own line."></textarea>
+              <div class="hint">Rendered as a blockquote with the label in bold beneath it. Left blank, the section is omitted.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3 &middot; Services</h2>
+      <div class="body">
+        <label style="display:flex; gap:8px; align-items:center; margin-bottom:10px">
+          <input type="checkbox" id="vespIn" checked>
+          <span>Great Vespers, Saturday 4pm</span>
+        </label>
+        <div class="field">
+          <label class="f" for="ccIn">Confession / catechism cycle</label>
+          <select id="ccIn">
+            <option value="normal">Normal rotation</option>
+            <option value="skip">Skip this week (rotation continues)</option>
+            <option value="push">Skip and push forward (rotation shifts a week)</option>
+          </select>
+          <div class="hint" id="ccHint"></div>
+        </div>
+        <label style="display:flex; gap:8px; align-items:center">
+          <input type="checkbox" id="noteIn" checked>
+          <span>Include the alternation footnote</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4 &middot; Upcoming dates <span class="status" id="upStatus"></span></h2>
+      <div class="body">
+        <div id="ulist" class="ulist"></div>
+        <div class="hint" style="margin-top:8px">
+          Sundays and feast days for the next several weeks. Feast days carry their feast name;
+          ordinary Sundays show week and tone only.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>5 &middot; News <button class="mini" id="addNews" type="button">+ Add item</button></h2>
+      <div class="body">
+        <div id="newsList"></div>
+        <div class="hint" id="newsEmpty">Optional. With no items the News section is omitted entirely.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============ RIGHT: OUTPUT ============ -->
+  <div class="right">
+    <div class="panel">
+      <div class="outhead">
+        <div class="seg" id="fmtSeg">
+          <button type="button" data-fmt="md" class="on">Markdown</button>
+          <button type="button" data-fmt="html">HTML</button>
+        </div>
+        <div class="seg" id="viewSeg">
+          <button type="button" data-view="formatted" class="on">Formatted</button>
+          <button type="button" data-view="code">Code</button>
+        </div>
+        <span style="flex:1"></span>
+        <button type="button" class="primary" id="copyRich">Copy for Realm</button>
+        <button type="button" id="copySrc">Copy source</button>
+      </div>
+      <div style="padding:10px 14px 0">
+        <div class="fname">
+          <code id="fnameOut">&mdash;</code>
+          <button class="mini" type="button" id="copyName">Copy</button>
+        </div>
+        <div class="hint" id="viewHint" style="margin:6px 0 0"></div>
+      </div>
+      <div class="out" id="out"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="richStage" style="position:fixed; left:-9999px; top:0; width:700px" aria-hidden="true"></div>
+
+<script>
+"use strict";
+/* ===================================================================
+   PARISH CONFIG  -- the only place to edit standing content
+   =================================================================== */
+const PARISH = {
+  name: 'Saint Andrew the First-Called Orthodox Church',
+  // Blockquote poetry. cont:true renders as an indented continuation line.
+  troparion: [
+    { text: 'O Andrew, as the First-called of the Apostles', cont:false },
+    { text: 'and brother of their Leader,',                  cont:true  },
+    { text: 'entreat the Master of all to grant peace to the world', cont:false },
+    { text: 'and to our souls great mercy.',                  cont:true  }
+  ],
+  priest: 'Fr. Niko Birbilis',
+  email:  'fr.nikob@gmail.com',
+  phone:  '(813) 553-1740',
+  address:'4633 Glissade Drive, New Port Richey, FL 34652',
+  website:'saintandreworthodox.com',
+  websiteUrl:'https://saintandreworthodox.com',
+  vespersTime: '4pm',
+  liturgyTime: '10am',
+  // A Saturday known to be CATECHISM. Parity of every other Saturday derives from it.
+  confCatAnchor: '2026-08-22',
+  confCatNote: 'Catechism and confession alternate every other Saturday after Vespers.'
+};
+
+const API = 'https://orthocal.info/api/slavic/gregorian'; // Slavic tradition, Revised Julian (OCA) reckoning
+const DOW  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON  = ['January','February','March','April','May','June','July','August',
+              'September','October','November','December'];
+const ORDW = ['','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth',
+  'Eleventh','Twelfth','Thirteenth','Fourteenth','Fifteenth','Sixteenth','Seventeenth','Eighteenth',
+  'Nineteenth','Twentieth','Twenty-first','Twenty-second','Twenty-third','Twenty-fourth','Twenty-fifth',
+  'Twenty-sixth','Twenty-seventh','Twenty-eighth','Twenty-ninth','Thirtieth','Thirty-first',
+  'Thirty-second','Thirty-third','Thirty-fourth','Thirty-fifth','Thirty-sixth','Thirty-seventh',
+  'Thirty-eighth','Thirty-ninth','Fortieth'];
+
+/* ===================================================================
+   STATE
+   =================================================================== */
+const state = {
+  date: null,            // {y,m,d}
+  day: null,             // orthocal DaySchema for state.date
+  commems: [],           // [{name, isFeast, included, story:[paras], useStory, paraCount}]
+  weekDesc: '',
+  principal: '',
+  hymnLabel: '',
+  hymnText: '',
+  vespers: true,
+  confCat: 'normal',
+  showNote: true,
+  upcoming: [],          // [{y,m,d,label,tone,feast,level,included}]
+  news: [],              // [{id,title,html}]
+  fmt: 'md',
+  view: 'formatted',
+  calOpen: false,
+  calView: null          // {y,m} shown in the popout
+};
+const monthCache = new Map();
+const dayCache   = new Map();
+let newsSeq = 0;
+
+/* ===================================================================
+   DATE HELPERS  -- integer y/m/d only, never Date string parsing
+   =================================================================== */
+function mkDate(y,m,d){ return new Date(y, m-1, d, 12, 0, 0); }   // noon avoids DST edges
+function toObj(dt){ return {y:dt.getFullYear(), m:dt.getMonth()+1, d:dt.getDate()}; }
+function addDays(o,n){ const dt = mkDate(o.y,o.m,o.d); dt.setDate(dt.getDate()+n); return toObj(dt); }
+function dow(o){ return mkDate(o.y,o.m,o.d).getDay(); }
+function iso(o){ return o.y + '-' + pad(o.m) + '-' + pad(o.d); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function key(o){ return o.y + '-' + o.m + '-' + o.d; }
+function sameDay(a,b){ return a && b && a.y===b.y && a.m===b.m && a.d===b.d; }
+function longDate(o){ return DOW[dow(o)] + ', ' + MON[o.m-1] + ' ' + o.d + ', ' + o.y; }
+function shortDate(o){ return DOW[dow(o)] + ' ' + o.m + '/' + o.d; }
+function monthDay(o){ return MON[o.m-1] + ' ' + o.d; }
+function nextSunday(from){
+  let o = from || toObj(new Date());
+  const w = dow(o);
+  return w === 0 ? o : addDays(o, 7 - w);
+}
+function daysBetween(a,b){
+  return Math.round((mkDate(b.y,b.m,b.d) - mkDate(a.y,a.m,a.d)) / 86400000);
+}
+
+/* ===================================================================
+   ORTHOCAL CLIENT  (in-memory only)
+   =================================================================== */
+async function getDay(o){
+  const k = key(o);
+  if (dayCache.has(k)) return dayCache.get(k);
+  const r = await fetch(`${API}/${o.y}/${o.m}/${o.d}/`);
+  if (!r.ok) throw new Error('orthocal day ' + r.status);
+  const j = await r.json();
+  dayCache.set(k, j);
+  return j;
+}
+async function getMonth(y,m){
+  const k = y + '-' + m;
+  if (monthCache.has(k)) return monthCache.get(k);
+  const r = await fetch(`${API}/${y}/${m}/`);
+  if (!r.ok) throw new Error('orthocal month ' + r.status);
+  const j = await r.json();
+  monthCache.set(k, j);
+  return j;
+}
+
+/* ===================================================================
+   DERIVATIONS FROM A DAY PAYLOAD
+   =================================================================== */
+// orthocal returns null (not []) for empty arrays.
+const arr = v => Array.isArray(v) ? v : [];
+
+function normOrdinal(s){
+  const i = ORDW.findIndex(w => w && w.toLowerCase() === String(s).trim().toLowerCase());
+  if (i > 0) return i + ordSuffix(i);
+  return String(s).trim();
+}
+function ordSuffix(n){
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return 'th';
+  return ['th','st','nd','rd','th','th','th','th','th','th'][n % 10];
+}
+
+/** "12th Sunday after Pentecost" -> "12th Week after Pentecost"
+ *  "Tuesday of the 15th week after Pentecost" -> "15th Week after Pentecost"
+ *  "Third Sunday of Lent" -> "3rd Week of Lent" */
+function computeWeekDesc(day){
+  const t = (arr(day.titles)[0] || day.summary_title || '').trim();
+  let m = t.match(/^\w+day of the (.+?) week (of|after) (.+)$/i);
+  if (m) return `${normOrdinal(m[1])} Week ${m[2].toLowerCase()} ${m[3]}`;
+  m = t.match(/^(?:.*?:\s*)?(.+?) Sunday (of|after) (.+)$/i);
+  // Drop a trailing subtitle, e.g. "Pascha: Feast of the Holy Trinity" -> "Pascha".
+  if (m) return `${normOrdinal(m[1])} Week ${m[2].toLowerCase()} ${m[3].split(':')[0].trim()}`;
+  return day.summary_title || t;
+}
+
+/** Descriptor for the liturgy line. A Sunday is named by its position in the
+ *  cycle; a weekday only carries a liturgy because of a feast, so it is named
+ *  by the feast. */
+function serviceTitle(day, o){
+  const positional = (arr(day.titles)[0] || day.summary_title || '').trim();
+  if (dow(o) !== 0 && (day.feast_level || 0) >= 5){
+    return (day.summary_title || positional).trim();
+  }
+  return positional;
+}
+/** orthocal reports tone 0 on major feasts of the Lord, which has no tone. */
+function toneSuffix(tone){ return tone ? ', Tone ' + tone : ''; }
+
+function seasonTag(weekDesc, day){
+  const s = (weekDesc + ' ' + (arr(day.titles)[0] || '')).toLowerCase();
+  if (s.includes('lent')) return 'lent';
+  if (s.includes('pascha')) return 'pascha';
+  if (s.includes('pentecost')) return 'pentecost';
+  return 'feast';
+}
+
+/** Split a story's HTML into plain paragraphs. */
+function storyParas(html){
+  const d = document.createElement('div');
+  d.innerHTML = html || '';
+  let ps = Array.from(d.querySelectorAll('p'))
+    .map(p => p.textContent.replace(/\s+/g,' ').trim())
+    .filter(Boolean);
+  if (!ps.length){
+    const t = d.textContent.replace(/\s+/g,' ').trim();
+    if (t) ps = [t];
+  }
+  return ps;
+}
+
+/** Build commemoration rows: feasts first, then saints, paired with stories.
+ *  Stories arrive in the same order, so pair positionally when the counts line
+ *  up; otherwise fall back to a normalized-title match. */
+function buildCommems(day){
+  const feasts = arr(day.feasts), saints = arr(day.saints);
+  const names  = feasts.concat(saints);
+  const stories = arr(day.stories);
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const positional = stories.length === names.length;
+
+  // Overlap of the significant words in two names, 0..1.
+  const overlap = (a, b) => {
+    const want = new Set(norm(a).split(' ').filter(w => w.length > 3));
+    const have = new Set(norm(b).split(' ').filter(w => w.length > 3));
+    if (!want.size) return 0;
+    let hit = 0; want.forEach(w => { if (have.has(w)) hit++; });
+    return hit / want.size;
+  };
+  const bestStory = name => {
+    let best = null, score = 0;
+    stories.forEach(s => { const v = overlap(name, s.title); if (v > score){ score = v; best = s; } });
+    return score >= 0.5 ? best : null;
+  };
+
+  return names.map((name, i) => {
+    let html = '';
+    // Positional pairing is the norm (orthocal orders stories feasts-then-saints),
+    // but verify the titles actually correspond before trusting it.
+    if (positional && overlap(name, stories[i].title) >= 0.5){
+      html = stories[i].story;
+    } else {
+      const s = bestStory(name);
+      if (s) html = s.story;
+    }
+    const paras = storyParas(html);
+    return {
+      name, isFeast: i < feasts.length,
+      included: true,
+      story: paras, useStory: false, paraCount: Math.min(2, paras.length)
+    };
+  });
+}
+
+/** Epistle/Gospel for the liturgy, from the API's own abbreviated indices. */
+function liturgyReadings(day){
+  const rd = arr(day.readings), ix = arr(day.abbreviated_reading_indices);
+  const picked = ix.length ? ix.map(i => rd[i]).filter(Boolean) : [];
+  return picked.map(r => refStyle(r.display));
+}
+/** orthocal "1 Corinthians 15.1-11" -> house style "1 Corinthians 15:1-11" */
+function refStyle(s){
+  return String(s).replace(/(\d)\.(\d)/g, '$1:$2').replace(/,\s*/g, '; ');
+}
+function readingsUrl(o){
+  return `https://www.oca.org/readings/daily/${o.y}/${pad(o.m)}/${pad(o.d)}`;
+}
+
+/** Schedule line for an upcoming date. Sundays get the liturgy/week/tone form;
+ *  a weekday entry only earns a line because it is a feast, so it leads with
+ *  the feast name and takes whatever service time is typed in. */
+function upcomingLine(u){
+  const when = shortDate(u) + (u.time.trim() ? ', ' + u.time.trim() : '');
+  return u.isSun
+    ? `${when}: Divine Liturgy - ${u.label}${toneSuffix(u.tone)}`
+    : `${when}: ${u.feast || u.label}`;
+}
+
+/* ---- confession / catechism rotation ---- */
+function confCatFor(satDate, shift){
+  const a = PARISH.confCatAnchor.split('-').map(Number);
+  const anchor = { y:a[0], m:a[1], d:a[2] };
+  const weeks = Math.round(daysBetween(anchor, satDate) / 7) + (shift || 0);
+  const parity = ((weeks % 2) + 2) % 2;
+  return parity === 0 ? 'Catechism' : 'Confession';
+}
+
+/* ===================================================================
+   MODEL  -- one plain object, both renderers read from it
+   =================================================================== */
+function buildModel(){
+  const day = state.day;
+  if (!day) return null;
+  const sun = state.date;
+  const sat = addDays(sun, -1);
+  const included = state.commems.filter(c => c.included);
+  const principal = state.principal.trim() || (included[0] ? included[0].name : '');
+  const weekDesc = state.weekDesc.trim() || computeWeekDesc(day);
+
+  // Saturday block
+  let saturday = null;
+  if (state.vespers){
+    saturday = { label: `${shortDate(sat)}, ${PARISH.vespersTime}: Great Vespers`, sub: [] };
+    if (state.confCat === 'normal'){
+      saturday.sub.push('Followed by ' + confCatFor(sat, 0));
+    }
+  }
+
+  // Principal service line
+  const service = {
+    label: `${shortDate(sun)}, ${PARISH.liturgyTime}: Divine Liturgy - ` +
+           `${serviceTitle(day, sun)}${toneSuffix(day.tone)}`,
+    sub: included.map(c => c.name),
+    readings: liturgyReadings(day),
+    readingsUrl: readingsUrl(sun)
+  };
+
+  // Story block for the principal commemoration, plus any other checked stories
+  const stories = state.commems
+    .filter(c => c.included && c.useStory && c.story.length)
+    .map(c => ({ name: c.name, paras: c.story.slice(0, Math.max(1, c.paraCount)) }));
+
+  return {
+    date: sun, weekDesc, principal,
+    season: seasonTag(weekDesc, day),
+    range: monthDay(sun) + ' - ' + monthDay(addDays(sun, 7)),
+    news: state.news.filter(n => n.title.trim() || stripHtml(n.html).trim()),
+    saturday, service,
+    upcoming: state.upcoming.filter(u => u.included),
+    note: state.showNote ? PARISH.confCatNote : null,
+    hymn: state.hymnText.trim()
+      ? { label: state.hymnLabel.trim(), lines: state.hymnText.split('\n').map(s => s.trim()).filter(Boolean) }
+      : null,
+    stories,
+    readMore: readingsUrl(sun)
+  };
+}
+function stripHtml(h){
+  const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || '';
+}
+
+/* ===================================================================
+   RENDERER: MARKDOWN
+   =================================================================== */
+function toMarkdown(M){
+  const L = [];
+  L.push('---');
+  L.push(`tags: [bulletin, ${M.season}]`);
+  L.push('date: ' + iso(M.date));
+  L.push(`week: ${M.weekDesc} (${M.range})`);
+  L.push('---');
+  L.push('');
+  L.push(`# ${M.weekDesc}${M.principal ? ' (' + M.principal + ')' : ''}`);
+  L.push('');
+
+  if (M.news.length){
+    L.push('## News');
+    L.push('');
+    M.news.forEach(n => {
+      // Blank line after the headline so the body is its own block in both
+      // Obsidian and Realm, rather than relying on a trailing-space hard break.
+      if (n.title.trim()){ L.push('**' + n.title.trim() + '**'); L.push(''); }
+      const body = htmlToMd(n.html);
+      if (body) L.push(body);
+      L.push('');
+    });
+  }
+
+  L.push('## Schedule');
+  L.push('');
+  if (M.saturday){
+    L.push('- **' + M.saturday.label + '**');
+    M.saturday.sub.forEach(s => L.push('\t- ' + s));
+  }
+  L.push('- **' + M.service.label + '**');
+  M.service.sub.forEach(s => L.push('\t- ' + s));
+  if (M.service.readings.length){
+    L.push('\t- Readings: [' + M.service.readings.join('; ') + '](' + M.service.readingsUrl + ')');
+  }
+  M.upcoming.forEach(u => {
+    L.push('- **' + upcomingLine(u) + '**');
+    if (u.isSun && u.feast) L.push('\t- ' + u.feast);
+  });
+  L.push('');
+  if (M.note){ L.push('*' + M.note + '*'); L.push(''); }
+
+  if (M.principal){
+    L.push('## ' + M.principal);
+    L.push('');
+  }
+  if (M.hymn){
+    M.hymn.lines.forEach(l => L.push('> ' + l));
+    L.push('');
+    if (M.hymn.label){ L.push('- **' + M.hymn.label + '**'); L.push(''); }
+  }
+  M.stories.forEach((s, i) => {
+    if (M.stories.length > 1 && s.name !== M.principal){
+      L.push('**' + s.name + '**');
+      L.push('');
+    }
+    s.paras.forEach(p => { L.push(p); L.push(''); });
+  });
+  if (M.stories.length){
+    L.push('[**read more**](' + M.readMore + ')');
+    L.push('');
+  }
+
+  L.push('+ + +');
+  L.push('');
+  L.push('**' + PARISH.name + '**');
+  PARISH.troparion.forEach(t => L.push('> ' + (t.cont ? '    ' : '') + t.text + ' '));
+  L.push('');
+  L.push(`${PARISH.priest} · [${PARISH.email}](mailto:${PARISH.email}) · ${PARISH.phone}`);
+  L.push(PARISH.address);
+  L.push(`**[${PARISH.website}](${PARISH.websiteUrl})**`);
+
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+/* ===================================================================
+   RENDERER: HTML  (same model, independent output)
+   =================================================================== */
+function toHtml(M){
+  const e = esc;
+  const H = [];
+  H.push('<div class="fm">' +
+    `tags: [bulletin, ${e(M.season)}]<br>date: ${iso(M.date)}<br>week: ${e(M.weekDesc)} (${e(M.range)})` +
+    '</div>');
+  H.push(`<h1>${e(M.weekDesc)}${M.principal ? ' (' + e(M.principal) + ')' : ''}</h1>`);
+
+  if (M.news.length){
+    H.push('<h2>News</h2>');
+    M.news.forEach(n => {
+      if (n.title.trim()) H.push('<p><strong>' + e(n.title.trim()) + '</strong></p>');
+      if (stripHtml(n.html).trim()) H.push('<div>' + sanitize(n.html) + '</div>');
+    });
+  }
+
+  H.push('<h2>Schedule</h2><ul>');
+  if (M.saturday){
+    H.push('<li><strong>' + e(M.saturday.label) + '</strong>');
+    if (M.saturday.sub.length){
+      H.push('<ul>' + M.saturday.sub.map(s => '<li>' + e(s) + '</li>').join('') + '</ul>');
+    }
+    H.push('</li>');
+  }
+  H.push('<li><strong>' + e(M.service.label) + '</strong><ul>');
+  M.service.sub.forEach(s => H.push('<li>' + e(s) + '</li>'));
+  if (M.service.readings.length){
+    H.push('<li>Readings: <a href="' + e(M.service.readingsUrl) + '">' +
+           e(M.service.readings.join('; ')) + '</a></li>');
+  }
+  H.push('</ul></li>');
+  M.upcoming.forEach(u => {
+    H.push('<li><strong>' + e(upcomingLine(u)) + '</strong>');
+    if (u.isSun && u.feast) H.push('<ul><li>' + e(u.feast) + '</li></ul>');
+    H.push('</li>');
+  });
+  H.push('</ul>');
+  if (M.note) H.push('<em class="note">' + e(M.note) + '</em>');
+
+  if (M.principal) H.push('<h2>' + e(M.principal) + '</h2>');
+  if (M.hymn){
+    H.push('<blockquote>' + M.hymn.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
+    if (M.hymn.label) H.push('<p><strong>' + e(M.hymn.label) + '</strong></p>');
+  }
+  M.stories.forEach(s => {
+    if (M.stories.length > 1 && s.name !== M.principal){
+      H.push('<p><strong>' + e(s.name) + '</strong></p>');
+    }
+    s.paras.forEach(p => H.push('<p>' + e(p) + '</p>'));
+  });
+  if (M.stories.length){
+    H.push('<p><a href="' + e(M.readMore) + '"><strong>read more</strong></a></p>');
+  }
+
+  H.push('<div class="div">+ + +</div>');
+  H.push('<p><strong>' + e(PARISH.name) + '</strong></p>');
+  H.push('<blockquote>' + PARISH.troparion.map(t =>
+    '<p>' + (t.cont ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '') + e(t.text) + '</p>').join('') + '</blockquote>');
+  H.push('<p class="fine">' + e(PARISH.priest) +
+    ' &middot; <a href="mailto:' + e(PARISH.email) + '">' + e(PARISH.email) + '</a>' +
+    ' &middot; ' + e(PARISH.phone) + '<br>' + e(PARISH.address) + '<br>' +
+    '<strong><a href="' + e(PARISH.websiteUrl) + '">' + e(PARISH.website) + '</a></strong></p>');
+
+  return H.join('\n');
+}
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+/** Keep only the inline tags the news editor can produce. */
+function sanitize(html){
+  const d = document.createElement('div');
+  d.innerHTML = html || '';
+  const ok = new Set(['B','STRONG','I','EM','U','UL','OL','LI','BR','DIV','P','A','SPAN']);
+  Array.from(d.querySelectorAll('*')).forEach(el => {
+    if (!ok.has(el.tagName)){ el.replaceWith(...el.childNodes); return; }
+    Array.from(el.attributes).forEach(a => {
+      if (!(el.tagName === 'A' && a.name === 'href')) el.removeAttribute(a.name);
+    });
+  });
+  return d.innerHTML;
+}
+
+/* ===================================================================
+   NEWS: contentEditable HTML -> Markdown
+   =================================================================== */
+function htmlToMd(html){
+  const root = document.createElement('div');
+  root.innerHTML = sanitize(html || '');
+  const out = [];
+  const inline = node => {
+    let s = '';
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3){ s += n.nodeValue; return; }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'br'){ s += '\n'; return; }
+      if (tag === 'ul' || tag === 'ol') return;         // handled at block level
+      const inner = inline(n);
+      if (!inner.trim()){ s += inner; return; }
+      if (tag === 'b' || tag === 'strong') s += '**' + inner + '**';
+      else if (tag === 'i' || tag === 'em') s += '_' + inner + '_';
+      else if (tag === 'u') s += '<u>' + inner + '</u>';
+      else if (tag === 'a') s += '[' + inner + '](' + (n.getAttribute('href') || '') + ')';
+      else s += inner;
+    });
+    return s;
+  };
+  const listOut = (listEl, depth) => {
+    const ordered = listEl.tagName.toLowerCase() === 'ol';
+    let n = 0;
+    Array.from(listEl.children).forEach(li => {
+      if (li.tagName.toLowerCase() !== 'li') return;
+      n++;
+      const clone = li.cloneNode(true);
+      Array.from(clone.querySelectorAll('ul,ol')).forEach(x => x.remove());
+      const txt = inline(clone).trim();
+      if (txt) out.push('\t'.repeat(depth) + (ordered ? n + '.' : '-') + ' ' + txt);
+      Array.from(li.children).forEach(c => {
+        const t = c.tagName.toLowerCase();
+        if (t === 'ul' || t === 'ol') listOut(c, depth + 1);
+      });
+    });
+  };
+  const block = node => {
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3){ const t = n.nodeValue.trim(); if (t) out.push(t); return; }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'ul' || tag === 'ol'){ listOut(n, 0); return; }
+      if (tag === 'div' || tag === 'p'){
+        const s = inline(n).trim();
+        if (s) out.push(s);
+        Array.from(n.children).forEach(c => {
+          const t = c.tagName.toLowerCase();
+          if (t === 'ul' || t === 'ol') listOut(c, 0);
+        });
+        return;
+      }
+      const s = inline(n).trim();
+      if (s) out.push(s);
+    });
+  };
+  block(root);
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ===================================================================
+   UI: CALENDAR
+   =================================================================== */
+function renderCal(){
+  const box = document.getElementById('cal');
+  box.hidden = !state.calOpen;
+  if (!state.calOpen) return;
+  const v = state.calView;
+  const data = monthCache.get(v.y + '-' + v.m);
+  if (!data){
+    box.innerHTML = '<div style="padding:12px; font-size:13px; color:#6d675f">Loading <span class="spin"></span></div>';
+    getMonth(v.y, v.m).then(renderCal).catch(() => {
+      box.innerHTML = '<div style="padding:12px; font-size:13px; color:#7b1113">Could not load month.</div>';
+    });
+    return;
+  }
+  const first = mkDate(v.y, v.m, 1).getDay();
+  const days  = new Date(v.y, v.m, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push('<button class="d pad" disabled></button>');
+  for (let d = 1; d <= days; d++){
+    const o = {y:v.y, m:v.m, d};
+    const info = data.find(x => x.day === d) || {};
+    const cls = ['d'];
+    if (dow(o) === 0) cls.push('sun');
+    if (sameDay(o, state.date)) cls.push('sel');
+    const dot = (info.feast_level >= 6) ? '<span class="dot"></span>' : '';
+    const title = esc([info.summary_title, info.feast_level >= 5 ? info.feast_level_description : '']
+      .filter(Boolean).join(' - '));
+    cells.push(`<button class="${cls.join(' ')}" data-d="${d}" title="${title}">${d}${dot}</button>`);
+  }
+  box.innerHTML =
+    '<div class="nav">' +
+      '<button class="mini" data-nav="-1" type="button">&larr;</button>' +
+      `<strong>${MON[v.m-1]} ${v.y}</strong>` +
+      '<button class="mini" data-nav="1" type="button">&rarr;</button>' +
+    '</div>' +
+    '<div class="grid">' +
+      ['S','M','T','W','T','F','S'].map(x => `<div class="dow">${x}</div>`).join('') +
+      cells.join('') +
+    '</div>' +
+    '<div class="legend"><span class="dot" style="position:static; display:inline-block"></span> great feast</div>';
+
+  box.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
+    let {y, m} = state.calView;
+    m += Number(b.dataset.nav);
+    if (m < 1){ m = 12; y--; } else if (m > 12){ m = 1; y++; }
+    state.calView = {y, m};
+    renderCal();
+  });
+  box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    state.calOpen = false;
+    selectDate({ y: state.calView.y, m: state.calView.m, d: Number(b.dataset.d) });
+  });
+}
+
+/* ===================================================================
+   UI: COMMEMORATIONS
+   =================================================================== */
+let dragIdx = null;
+function renderCommems(){
+  const host = document.getElementById('clist');
+  if (!state.commems.length){
+    host.innerHTML = '<div class="hint">No commemorations listed for this date.</div>';
+    return;
+  }
+  const firstIncluded = state.commems.findIndex(c => c.included);
+  host.innerHTML = state.commems.map((c, i) => {
+    const badges =
+      (c.isFeast ? '<span class="badge feast">feast</span>' : '') +
+      (i === firstIncluded ? '<span class="badge prin">principal</span>' : '');
+    const story = c.story.length ? `
+      <div class="story">
+        <div class="ctl">
+          <label style="display:flex; gap:6px; align-items:center">
+            <input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}>
+            include write-up
+          </label>
+          ${c.useStory ? `<span>paragraphs
+            <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
+                   data-para="${i}" style="width:52px; padding:2px 5px">
+            of ${c.story.length}</span>` : `<span>${c.story.length} paragraph${c.story.length>1?'s':''} available</span>`}
+        </div>
+        ${c.useStory ? `<div class="prev">${esc(c.story.slice(0, Math.max(1,c.paraCount)).join(' '))}</div>` : ''}
+      </div>` : '<div class="story">no write-up available</div>';
+    return `
+      <div class="crow ${c.included ? '' : 'off'}" draggable="true" data-i="${i}">
+        <div class="top">
+          <span class="grip" title="Drag to reorder">&#9776;</span>
+          <input type="checkbox" data-inc="${i}" ${c.included ? 'checked' : ''}>
+          <span class="nm">
+            <input type="text" class="nmin" data-name="${i}" value="${esc(c.name)}">
+            ${badges}
+          </span>
+          <span class="arrows">
+            <button class="mini" data-up="${i}" type="button" ${i===0?'disabled':''}>&#9650;</button>
+            <button class="mini" data-dn="${i}" type="button" ${i===state.commems.length-1?'disabled':''}>&#9660;</button>
+          </span>
+        </div>
+        ${story}
+      </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-inc]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.inc].included = el.checked;
+    syncPrincipal(); renderCommems(); renderOut();
+  });
+  // No re-render on input here, or the field loses focus mid-word.
+  host.querySelectorAll('[data-name]').forEach(el => el.oninput = () => {
+    state.commems[+el.dataset.name].name = el.value;
+    syncPrincipal(); renderOut();
+  });
+  host.querySelectorAll('[data-story]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.story].useStory = el.checked;
+    renderCommems(); renderOut();
+  });
+  host.querySelectorAll('[data-para]').forEach(el => el.oninput = () => {
+    const c = state.commems[+el.dataset.para];
+    c.paraCount = Math.max(1, Math.min(c.story.length, Number(el.value) || 1));
+    renderOut();
+  });
+  host.querySelectorAll('[data-up]').forEach(el => el.onclick = () => move(+el.dataset.up, -1));
+  host.querySelectorAll('[data-dn]').forEach(el => el.onclick = () => move(+el.dataset.dn, 1));
+
+  host.querySelectorAll('.crow').forEach(row => {
+    row.ondragstart = e => { dragIdx = +row.dataset.i; e.dataTransfer.effectAllowed = 'move'; };
+    row.ondragover  = e => { e.preventDefault(); row.classList.add('dragover'); };
+    row.ondragleave = () => row.classList.remove('dragover');
+    row.ondrop      = e => {
+      e.preventDefault(); row.classList.remove('dragover');
+      const to = +row.dataset.i;
+      if (dragIdx === null || dragIdx === to) return;
+      const [item] = state.commems.splice(dragIdx, 1);
+      state.commems.splice(to, 0, item);
+      dragIdx = null;
+      syncPrincipal(); renderCommems(); renderOut();
+    };
+  });
+}
+function move(i, delta){
+  const j = i + delta;
+  if (j < 0 || j >= state.commems.length) return;
+  const t = state.commems[i]; state.commems[i] = state.commems[j]; state.commems[j] = t;
+  syncPrincipal(); renderCommems(); renderOut();
+}
+/** Keep the principal heading tracking the first checked item unless hand-edited. */
+let principalEdited = false;
+function syncPrincipal(){
+  if (principalEdited) return;
+  const first = state.commems.find(c => c.included);
+  state.principal = first ? first.name : '';
+  document.getElementById('prinIn').value = state.principal;
+}
+
+/* ===================================================================
+   UI: UPCOMING DATES
+   =================================================================== */
+async function loadUpcoming(){
+  const st = document.getElementById('upStatus');
+  st.textContent = 'loading';
+  st.className = 'status';
+  try{
+    const start = addDays(state.date, 1);
+    const end   = addDays(state.date, 42);
+    const need  = new Set();
+    let cur = {y:start.y, m:start.m};
+    while (cur.y < end.y || (cur.y === end.y && cur.m <= end.m)){
+      need.add(cur.y + '/' + cur.m);
+      cur = cur.m === 12 ? {y:cur.y+1, m:1} : {y:cur.y, m:cur.m+1};
+    }
+    const months = {};
+    await Promise.all([...need].map(async k => {
+      const [y,m] = k.split('/').map(Number);
+      months[k] = await getMonth(y, m);
+    }));
+
+    const out = [];
+    for (let i = 1; i <= 42; i++){
+      const o = addDays(state.date, i);
+      const info = (months[o.y + '/' + o.m] || []).find(x => x.day === o.d);
+      if (!info) continue;
+      const isSun = dow(o) === 0;
+      const lvl = info.feast_level || 0;
+      if (!isSun && lvl < 5) continue;
+      const feasts = arr(info.feasts);
+      const feastName = (feasts[0] || info.summary_title || '').trim();
+      out.push({
+        y:o.y, m:o.m, d:o.d, isSun,
+        label: (arr(info.titles)[0] || info.summary_title || '').trim(),
+        tone: info.tone,
+        // Sundays name the feast as a sub-bullet; weekday entries ARE the feast.
+        feast: isSun ? ((lvl >= 5 && feasts.length) ? feastName : '') : feastName,
+        level: lvl,
+        time: isSun ? PARISH.liturgyTime : '',
+        // Pre-check the next Sunday and any great feast; the rest is opt-in.
+        included: (isSun && i <= 7) || lvl >= 6
+      });
+    }
+    state.upcoming = out;
+    st.textContent = '';
+    renderUpcoming();
+  }catch(err){
+    st.textContent = 'unavailable';
+    st.className = 'status err';
+    state.upcoming = [];
+    renderUpcoming();
+  }
+  renderOut();
+}
+function renderUpcoming(){
+  const host = document.getElementById('ulist');
+  if (!state.upcoming.length){ host.innerHTML = '<div class="hint">Nothing to show.</div>'; return; }
+  host.innerHTML = state.upcoming.map((u, i) => `
+    <div class="urow">
+      <input type="checkbox" data-up="${i}" ${u.included ? 'checked' : ''} id="up${i}">
+      <label class="meta" for="up${i}">
+        <strong>${esc(shortDate(u))}</strong>
+        ${u.isSun ? `&middot; ${esc(u.label)}, Tone ${u.tone}` : `&middot; ${esc(u.feast || u.label)}`}
+        ${u.isSun && u.feast ? `<br><span class="fx">${esc(u.feast)}</span>` : ''}
+        ${!u.isSun ? `<br><span class="fx">${esc(u.level >= 6 ? 'great feast' : u.level >= 5 ? 'vigil rank' : '')}</span>` : ''}
+      </label>
+      ${u.isSun ? '' : `<input type="text" data-time="${i}" value="${esc(u.time)}"
+          placeholder="time" style="flex:0 0 70px; padding:2px 6px; font-size:12px">`}
+    </div>`).join('');
+  host.querySelectorAll('[data-up]').forEach(el => el.onchange = () => {
+    state.upcoming[+el.dataset.up].included = el.checked;
+    renderOut();
+  });
+  host.querySelectorAll('[data-time]').forEach(el => el.oninput = () => {
+    state.upcoming[+el.dataset.time].time = el.value;
+    renderOut();
+  });
+}
+
+/* ===================================================================
+   UI: NEWS
+   =================================================================== */
+function renderNews(){
+  const host = document.getElementById('newsList');
+  document.getElementById('newsEmpty').hidden = state.news.length > 0;
+  host.innerHTML = state.news.map(n => `
+    <div class="news-item" data-id="${n.id}">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1 1 200px">
+          <label class="f">Headline</label>
+          <input type="text" data-title="${n.id}" value="${esc(n.title)}" placeholder="Sunday School begins September 13th">
+        </div>
+        <div style="flex:0 0 auto">
+          <button class="mini" data-del="${n.id}" type="button">Remove</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" data-cmd="bold"           data-for="${n.id}" title="Bold"><b>B</b></button>
+        <button type="button" data-cmd="underline"      data-for="${n.id}" title="Underline"><u>U</u></button>
+        <button type="button" data-cmd="insertUnorderedList" data-for="${n.id}" title="Bulleted list">&bull; List</button>
+      </div>
+      <div class="editor" contenteditable="true" data-body="${n.id}"
+           data-ph="Details, dates, times..."></div>
+    </div>`).join('');
+
+  state.news.forEach(n => {
+    const ed = host.querySelector(`[data-body="${n.id}"]`);
+    if (ed && ed.innerHTML !== n.html) ed.innerHTML = n.html;
+  });
+  host.querySelectorAll('[data-title]').forEach(el => el.oninput = () => {
+    find(el.dataset.title).title = el.value; renderOut();
+  });
+  host.querySelectorAll('[data-body]').forEach(el => {
+    el.oninput = () => { find(el.dataset.body).html = el.innerHTML; renderOut(); };
+    el.onpaste = e => {                      // paste as plain text, kills stray formatting
+      e.preventDefault();
+      const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, t);
+    };
+  });
+  host.querySelectorAll('[data-cmd]').forEach(b => b.onmousedown = e => {
+    e.preventDefault();
+    const ed = host.querySelector(`[data-body="${b.dataset.for}"]`);
+    ed.focus();
+    document.execCommand(b.dataset.cmd, false, null);
+    find(b.dataset.for).html = ed.innerHTML;
+    renderOut();
+  });
+  host.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    state.news = state.news.filter(x => String(x.id) !== b.dataset.del);
+    renderNews(); renderOut();
+  });
+  function find(id){ return state.news.find(x => String(x.id) === String(id)); }
+}
+
+/* ===================================================================
+   UI: OUTPUT
+   =================================================================== */
+let currentMd = '', currentHtml = '';
+function renderOut(){
+  const M = buildModel();
+  const out = document.getElementById('out');
+  if (!M){ out.innerHTML = '<div class="hint">Pick a date to begin.</div>'; return; }
+
+  currentMd = toMarkdown(M);
+  currentHtml = toHtml(M);
+
+  document.getElementById('fnameOut').textContent =
+    `${iso(M.date)} - ${M.weekDesc}${M.principal ? ' (' + M.principal + ')' : ''}.md`;
+
+  const hint = document.getElementById('viewHint');
+  if (state.view === 'formatted'){
+    out.className = 'out preview';
+    out.innerHTML = currentHtml;
+    hint.textContent = 'Both formats render the same content. Switch to Code to see the source.';
+  } else {
+    out.className = 'out';
+    const src = state.fmt === 'md' ? currentMd : currentHtml;
+    out.innerHTML = '<pre class="code"></pre>';
+    out.firstChild.textContent = src;
+    hint.textContent = state.fmt === 'md'
+      ? 'Markdown source, for the Obsidian vault file.'
+      : 'HTML source, for anywhere that takes raw HTML.';
+  }
+  document.getElementById('copySrc').textContent =
+    'Copy ' + (state.fmt === 'md' ? 'Markdown' : 'HTML');
+
+  document.getElementById('ccHint').textContent = ccHintText();
+}
+function ccHintText(){
+  if (!state.date) return '';
+  const sat  = addDays(state.date, -1);
+  const next = addDays(sat, 7);
+  if (state.confCat === 'normal'){
+    return `${shortDate(sat)}: ${confCatFor(sat, 0)}. Then ${confCatFor(next, 0)} on ${shortDate(next)}.`;
+  }
+  if (state.confCat === 'skip'){
+    return `${shortDate(sat)}: none. Rotation unchanged, so ${shortDate(next)} is still ${confCatFor(next, 0)}.`;
+  }
+  return `${shortDate(sat)}: none, pushed forward. ${shortDate(next)} becomes ` +
+         `${confCatFor(next, 1)}. To keep the shift for later weeks, move confCatAnchor ` +
+         `in the config forward by 7 days.`;
+}
+
+/* ===================================================================
+   CLIPBOARD
+   =================================================================== */
+function toast(msg, bad){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = bad ? '#7b1113' : '#23201c';
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('on'), 1900);
+}
+async function copyRich(){
+  const html = '<div>' + currentHtml + '</div>';
+  try{
+    if (navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([ new ClipboardItem({
+        'text/html':  new Blob([html], {type:'text/html'}),
+        'text/plain': new Blob([currentMd], {type:'text/plain'})
+      })]);
+      toast('Formatted bulletin copied. Paste into Realm.');
+      return;
+    }
+  }catch(e){ /* fall through to selection copy */ }
+  const stage = document.getElementById('richStage');
+  stage.innerHTML = currentHtml;
+  const r = document.createRange(); r.selectNodeContents(stage);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  const ok = document.execCommand('copy');
+  sel.removeAllRanges(); stage.innerHTML = '';
+  toast(ok ? 'Formatted bulletin copied. Paste into Realm.'
+           : 'Copy blocked by the browser. Select the preview and copy manually.', !ok);
+}
+async function copyText(txt, label){
+  try{
+    await navigator.clipboard.writeText(txt);
+    toast(label + ' copied.');
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    toast(ok ? label + ' copied.' : 'Copy blocked by the browser.', !ok);
+  }
+}
+
+/* ===================================================================
+   DATE SELECTION + WIRING
+   =================================================================== */
+async function selectDate(o){
+  state.date = o;
+  state.calView = {y:o.y, m:o.m};
+  document.getElementById('dateIn').value = longDate(o);
+  const st = document.getElementById('dayStatus');
+  st.textContent = 'loading'; st.className = 'status';
+  renderCal();
+  try{
+    const day = await getDay(o);
+    state.day = day;
+    state.commems = buildCommems(day);
+    principalEdited = false;
+    state.weekDesc = computeWeekDesc(day);
+    document.getElementById('weekIn').value = state.weekDesc;
+    syncPrincipal();
+    const lvl = day.feast_level || 0;
+    st.textContent = lvl >= 5 ? day.feast_level_description : '';
+    st.className = 'status';
+    renderCommems();
+    renderOut();
+    loadUpcoming();
+  }catch(err){
+    state.day = null; state.commems = [];
+    st.textContent = 'orthocal.info unreachable';
+    st.className = 'status err';
+    renderCommems();
+    document.getElementById('out').innerHTML =
+      '<div class="hint">Could not reach orthocal.info. Check the connection and pick the date again.</div>';
+  }
+}
+
+function wire(){
+  const $ = id => document.getElementById(id);
+
+  $('calBtn').onclick = e => {
+    e.stopPropagation();
+    state.calOpen = !state.calOpen;
+    if (state.calOpen && state.date) state.calView = {y:state.date.y, m:state.date.m};
+    renderCal();
+  };
+  $('dateIn').onclick = () => $('calBtn').click();
+  document.addEventListener('click', e => {
+    if (state.calOpen && !e.target.closest('.calbox')){ state.calOpen = false; renderCal(); }
+  });
+  $('sunBtn').onclick = () => selectDate(nextSunday());
+
+  $('weekIn').oninput = e => { state.weekDesc = e.target.value; renderOut(); };
+  $('prinIn').oninput = e => { principalEdited = true; state.principal = e.target.value; renderOut(); };
+  $('hymnLabel').oninput = e => { state.hymnLabel = e.target.value; renderOut(); };
+  $('hymnText').oninput  = e => { state.hymnText  = e.target.value; renderOut(); };
+
+  $('vespIn').onchange = e => { state.vespers = e.target.checked; renderOut(); };
+  $('ccIn').onchange   = e => { state.confCat = e.target.value; renderOut(); };
+  $('noteIn').onchange = e => { state.showNote = e.target.checked; renderOut(); };
+
+  $('addNews').onclick = () => {
+    state.news.push({ id: ++newsSeq, title:'', html:'' });
+    renderNews(); renderOut();
+  };
+
+  document.querySelectorAll('#fmtSeg button').forEach(b => b.onclick = () => {
+    state.fmt = b.dataset.fmt;
+    document.querySelectorAll('#fmtSeg button').forEach(x => x.classList.toggle('on', x === b));
+    renderOut();
+  });
+  document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
+    state.view = b.dataset.view;
+    document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x === b));
+    renderOut();
+  });
+
+  $('copyRich').onclick = copyRich;
+  $('copySrc').onclick  = () => state.fmt === 'md'
+    ? copyText(currentMd, 'Markdown')
+    : copyText(currentHtml, 'HTML');
+  $('copyName').onclick = () => copyText($('fnameOut').textContent, 'Filename');
+}
+
+wire();
+renderNews();
+selectDate(nextSunday());
+</script>
+</body>
+</html>

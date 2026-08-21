@@ -1,0 +1,102 @@
+# Parish Bulletin Builder
+
+A single self-contained HTML page that assembles the weekly email bulletin for
+Saint Andrew the First-Called Orthodox Church (OCA), New Port Richey, FL.
+
+Pick a date, choose and order the commemorations, set the schedule, type any news,
+then copy the result into Realm. Nothing is stored: no backend, no database, no
+localStorage, no login. Close the tab and the session is gone.
+
+There is no AI in this app. Every liturgical value is a lookup or a template.
+
+## Running it
+
+`bulletin.html` is the whole program. Open it in a browser, or serve it from any
+static host:
+
+```bash
+python3 -m http.server 8731
+```
+
+Then visit `http://127.0.0.1:8731/bulletin.html`.
+
+Deploying means uploading that one file. It works from any subpath and requests
+nothing but `orthocal.info`.
+
+Note: the "Copy for Realm" button uses the async clipboard API, which browsers
+only allow on `https://` or `localhost`. Opened straight off the disk with
+`file://` it falls back to a selection copy, which usually still works but is less
+reliable. Serve it rather than double-clicking it.
+
+## Data
+
+Liturgical data comes from the [orthocal.info](https://orthocal.info) API, Slavic
+tradition on the Gregorian calendar, which is the OCA's Revised Julian reckoning:
+
+- `GET /api/slavic/gregorian/{year}/{month}/` for the calendar grid and upcoming dates
+- `GET /api/slavic/gregorian/{year}/{month}/{day}/` for the selected day
+
+Fields used:
+
+| Field | Used for |
+|---|---|
+| `titles[0]` | the "Nth Sunday after Pentecost" descriptor and the week description |
+| `summary_title` | descriptor for a weekday feast |
+| `tone` | the tone on the liturgy line (omitted when 0, as on feasts of the Lord) |
+| `abbreviated_reading_indices` + `readings` | the Epistle and Gospel for the liturgy |
+| `feasts` / `saints` | the commemoration candidates |
+| `stories` | the saint write-ups, paired to commemorations positionally with a title-overlap check |
+| `feast_level` / `feast_level_description` | feast badge, calendar dots, which upcoming dates to offer |
+
+`abbreviated_reading_indices` was backtested against every archived 2026 bulletin
+that carries a Readings line and matched the parish's own choice 9 times out of 9,
+including 7/19 where a saint's readings competed with the resurrectional pair.
+
+Scripture references are converted from orthocal's `15.1-11` style to the house
+`15:1-11` style.
+
+### What this does not include
+
+Hymns and per-saint OCA hyperlinks are not available: the kontakion text and the
+OCA numeric IDs live only on oca.org, which blocks cross-origin browser requests.
+The Hymn box under Commemorations is there to paste one in by hand from
+oca.org when you want it; leave it empty and the section is omitted.
+
+The saint write-ups are orthocal's text, not the OCA Lives of the Saints text.
+They are shorter and occasionally differ on detail (dates of birth, for example).
+This was a deliberate choice.
+
+## Configuration
+
+Standing content lives in the `PARISH` object at the top of the `<script>` block:
+church name, troparion, clergy contact, address, service times, and
+`confCatAnchor`.
+
+`confCatAnchor` is a Saturday known to be **catechism**. The confession/catechism
+alternation for every other Saturday is derived from it. If you use "skip and push
+forward" and want the shift to stick for later weeks, move `confCatAnchor` forward
+by 7 days.
+
+## Output
+
+One model, two independent renderers, so the two views cannot drift:
+
+- **Markdown** for the Obsidian vault file. The suggested filename is shown above
+  the output with its own copy button.
+- **HTML** for anything that takes markup.
+
+"Copy for Realm" puts rich HTML and plain Markdown on the clipboard together, so
+Realm's editor receives formatting while a plain-text target still gets something
+sensible.
+
+House style is enforced by the templates rather than by anyone remembering it:
+no em dashes in generated text, no bold on schedule sub-bullets, tab-indented
+nesting, blockquote poetry in the footer.
+
+## Editing after the fact
+
+The app produces a starting point, not a final draft. Commemoration names,
+the week description, and the principal-commemoration heading are all editable
+in place, because orthocal's names carry their own casing and year suffixes
+("Hieromartyr Irenaeus, bishop of Lyons (202)") and the parish does not always
+use the calendar's own naming for a week.
