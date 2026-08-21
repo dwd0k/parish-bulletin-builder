@@ -119,7 +119,7 @@ The two decisions the panels separate:
 
 - **Section 2 (Commemorations)** chooses what appears in the schedule and which
   commemoration names the title. Selection, ordering, and name editing only.
-- **Section 6 (Write-ups & hymnography)** chooses what appears in the body. It is
+- **Section 6 (Write-ups & hymns)** chooses what appears in the body. It is
   deliberately independent: a write-up can be included for a commemoration left off
   the schedule, and a scheduled commemoration needs no write-up. Any write-up that is
   not the principal's is printed under its own bold name line so the paragraphs are
