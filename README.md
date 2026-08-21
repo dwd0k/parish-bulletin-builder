@@ -59,8 +59,8 @@ Scripture references are converted from orthocal's `15.1-11` style to the house
 
 Hymns and per-saint OCA hyperlinks are not available: the kontakion text and the
 OCA numeric IDs live only on oca.org, which blocks cross-origin browser requests.
-The Hymn box under Commemorations is there to paste one in by hand from
-oca.org when you want it; leave it empty and the section is omitted.
+The hymn fields in Section 6 are there to paste one in by hand from oca.org when you
+want it; leave them empty and the hymn is omitted.
 
 The saint write-ups are orthocal's text, not the OCA Lives of the Saints text.
 They are shorter and occasionally differ on detail (dates of birth, for example).
