@@ -55,12 +55,38 @@ including 7/19 where a saint's readings competed with the resurrectional pair.
 Scripture references are converted from orthocal's `15.1-11` style to the house
 `15:1-11` style.
 
+### Hymnography and icons
+
+Troparia, kontakia, prayers, and icon images come from
+[livesofthesaintscalendar.com](https://www.livesofthesaintscalendar.com):
+
+- `GET /calendar/{YYYY-MM-DD}` once per date, for the day's saints with their slugs
+  and `iconUrl`s
+- `GET /saints/{slug}/hymnography` per matched saint, for `troparionHtml`,
+  `troparionMode`, `kontakionHtml`, and `prayerHtml`
+
+Commemorations are matched to that source's saints by significant-word overlap on the
+name. Section 6 offers only the hymns the source actually returned, so an absent
+checkbox means "not available", never "not fetched". Unmatched commemorations say so.
+
+**Nothing else from that source reaches the bulletin** -- no saint links, bios,
+countries, or other fields. Translation provenance (`troparionSource`) is shown in the
+UI only, as a hint, so you can see where a text came from.
+
+The manual hymn fields remain, for pasting a text from oca.org or anywhere else. They
+render after the fetched hymns.
+
+**The API key is baked into `bulletin.html`.** This page has no backend, so it cannot
+keep a secret: anyone who views source on the deployed site can read the key, and it is
+in this repository's git history. That is an accepted trade for a read-only key that
+exists as a rate-limit speedbump. Recycling it means editing the `LOTS.key` line and
+committing again. With the key blank, hymn and icon lookup is simply disabled and the
+rest of the app works unchanged.
+
 ### What this does not include
 
-Hymns and per-saint OCA hyperlinks are not available: the kontakion text and the
-OCA numeric IDs live only on oca.org, which blocks cross-origin browser requests.
-The hymn fields in Section 6 are there to paste one in by hand from oca.org when you
-want it; leave them empty and the hymn is omitted.
+Per-saint OCA hyperlinks. The OCA numeric IDs live only on oca.org, which blocks
+cross-origin browser requests.
 
 The saint write-ups are orthocal's text, not the OCA Lives of the Saints text.
 They are shorter and occasionally differ on detail (dates of birth, for example).

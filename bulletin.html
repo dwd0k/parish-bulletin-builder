@@ -110,6 +110,12 @@ button[disabled]{opacity:.45; cursor:not-allowed}
 .crow .story{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); font-size:12px; color:var(--muted)}
 .crow .story .ctl{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .crow .story .prev{margin-top:5px; color:var(--ink); font-size:12.5px; max-height:64px; overflow:hidden}
+.crow .lots{
+  margin-top:7px; padding-top:7px; border-top:1px dashed var(--line);
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12.5px;
+}
+.crow .lots label{display:flex; align-items:center; gap:5px; cursor:pointer}
+.crow .lots .muted{color:var(--muted)}
 
 /* ---- upcoming ---- */
 .ulist{display:flex; flex-direction:column; gap:6px; max-height:420px; overflow:auto}
@@ -287,12 +293,13 @@ pre.code{
     </div>
 
     <div class="panel">
-      <h2>6 &middot; Write-ups &amp; hymnography</h2>
+      <h2>6 &middot; Write-ups &amp; hymnography <span class="status" id="lotsStatus"></span></h2>
       <div class="body">
         <div id="wlist" class="clist"></div>
         <div class="hint" style="margin-top:8px">
           Independent of the schedule above: a write-up can be included for a commemoration you
-          left off the schedule, and a scheduled commemoration needs no write-up.
+          left off the schedule, and a scheduled commemoration needs no write-up. Hymns and icons
+          are offered only where the hymnography source has them.
         </div>
         <div class="field" style="margin-top:14px">
           <label class="f" for="hymnLabel">Hymn label line</label>
@@ -368,6 +375,20 @@ const PARISH = {
 };
 
 const API = 'https://orthocal.info/api/slavic/gregorian'; // Slavic tradition, Revised Julian (OCA) reckoning
+
+/* Lives of the Saints Calendar, used ONLY for hymnography and icon images.
+   No saint links, bios, or other fields from this source reach the bulletin.
+
+   The key is deliberately baked in. This page has no backend, so it cannot keep
+   a secret: anyone who views source on the deployed site can read the key, and
+   it is also in this repository's git history. That is an accepted trade for a
+   read-only key that exists as a rate-limit speedbump and can be recycled.
+   Recycling means editing this line and committing again; the retired key stays
+   in history, harmlessly, once it is dead. */
+const LOTS = {
+  base: 'https://www.livesofthesaintscalendar.com/api/v1',
+  key:  ''   // paste the API key here; empty disables hymn and icon lookup
+};
 const DOW  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON  = ['January','February','March','April','May','June','July','August',
               'September','October','November','December'];
@@ -450,6 +471,31 @@ async function getMonth(y,m){
   return j;
 }
 
+/* ---- Lives of the Saints Calendar: hymnography and icons only ---- */
+const lotsDayCache = new Map();   // 'YYYY-MM-DD' -> saints[]
+const lotsHymnCache = new Map();  // slug -> Hymnography
+async function lotsGet(path){
+  if (!LOTS.key) throw new Error('no key');
+  const r = await fetch(LOTS.base + path, { headers: { 'X-API-Key': LOTS.key } });
+  if (!r.ok) throw new Error('lots ' + r.status + ' ' + path);
+  return r.json();
+}
+/** The day's saints, each a SaintListItem carrying slug, name, and iconUrl. */
+async function lotsDay(o){
+  const k = iso(o);
+  if (lotsDayCache.has(k)) return lotsDayCache.get(k);
+  const j = await lotsGet('/calendar/' + k);
+  const saints = arr(j && j.saints);
+  lotsDayCache.set(k, saints);
+  return saints;
+}
+async function lotsHymns(slug){
+  if (lotsHymnCache.has(slug)) return lotsHymnCache.get(slug);
+  const j = await lotsGet('/saints/' + encodeURIComponent(slug) + '/hymnography');
+  lotsHymnCache.set(slug, j);
+  return j;
+}
+
 /* ===================================================================
    DERIVATIONS FROM A DAY PAYLOAD
    =================================================================== */
@@ -518,26 +564,38 @@ function storyParas(html){
 /** Build commemoration rows: feasts first, then saints, paired with stories.
  *  Stories arrive in the same order, so pair positionally when the counts line
  *  up; otherwise fall back to a normalized-title match. */
+/** Normalize a commemoration name for comparison. */
+function normName(s){
+  return String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+}
+/** Overlap of the significant words in two names, 0..1. Used both to pair
+ *  orthocal stories to commemorations and to match commemorations to saints in
+ *  the hymnography source. */
+function nameOverlap(a, b){
+  const want = new Set(normName(a).split(' ').filter(w => w.length > 3));
+  const have = new Set(normName(b).split(' ').filter(w => w.length > 3));
+  if (!want.size) return 0;
+  let hit = 0; want.forEach(w => { if (have.has(w)) hit++; });
+  return hit / want.size;
+}
+/** Best match for `name` among `items`, scored on `field`. Null below threshold. */
+function bestMatch(name, items, field, threshold){
+  let best = null, score = 0;
+  items.forEach(it => {
+    const v = nameOverlap(name, it[field]);
+    if (v > score){ score = v; best = it; }
+  });
+  return score >= (threshold || 0.5) ? best : null;
+}
+
 function buildCommems(day){
   const feasts = arr(day.feasts), saints = arr(day.saints);
   const names  = feasts.concat(saints);
   const stories = arr(day.stories);
-  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   const positional = stories.length === names.length;
 
-  // Overlap of the significant words in two names, 0..1.
-  const overlap = (a, b) => {
-    const want = new Set(norm(a).split(' ').filter(w => w.length > 3));
-    const have = new Set(norm(b).split(' ').filter(w => w.length > 3));
-    if (!want.size) return 0;
-    let hit = 0; want.forEach(w => { if (have.has(w)) hit++; });
-    return hit / want.size;
-  };
-  const bestStory = name => {
-    let best = null, score = 0;
-    stories.forEach(s => { const v = overlap(name, s.title); if (v > score){ score = v; best = s; } });
-    return score >= 0.5 ? best : null;
-  };
+  const overlap = nameOverlap;
+  const bestStory = name => bestMatch(name, stories, 'title', 0.5);
 
   return names.map((name, i) => {
     let html = '';
@@ -553,9 +611,67 @@ function buildCommems(day){
     return {
       name, isFeast: i < feasts.length,
       included: true,
-      story: paras, useStory: false, paraCount: Math.min(2, paras.length)
+      story: paras, useStory: false, paraCount: Math.min(2, paras.length),
+      // Filled in by attachLots() when a hymnography match is found.
+      slug: null, iconUrl: null, hymns: null,
+      want: { troparion:false, kontakion:false, prayer:false }, useIcon: false
     };
   });
+}
+
+/** Match each commemoration to a saint in the hymnography source, then load its
+ *  hymns so the checkboxes can offer only what actually exists. Best effort: a
+ *  failure here leaves the manual paste box as the only hymn route. */
+async function attachLots(o){
+  const st = document.getElementById('lotsStatus');
+  if (!LOTS.key){
+    st.textContent = 'no API key configured';
+    st.className = 'status';
+    return;
+  }
+  st.textContent = 'matching'; st.className = 'status';
+  try{
+    const saints = await lotsDay(o);
+    let matched = 0;
+    state.commems.forEach(c => {
+      const hit = bestMatch(c.name, saints, 'name', 0.5);
+      if (hit){
+        c.slug = hit.slug || null;
+        c.iconUrl = hit.iconUrl || null;
+        if (c.slug) matched++;
+      }
+    });
+    // Load hymns in parallel; N is the day's commemorations, typically 2 to 4.
+    await Promise.all(state.commems.filter(c => c.slug).map(async c => {
+      try{ c.hymns = await lotsHymns(c.slug); }
+      catch(e){ c.hymns = null; }
+    }));
+    st.textContent = matched ? `${matched} of ${state.commems.length} matched` : 'no matches';
+    st.className = 'status';
+  }catch(err){
+    st.textContent = 'unavailable';
+    st.className = 'status err';
+  }
+  renderWriteups();
+  renderOut();
+}
+
+/** Hymn HTML from the API into blockquote lines. Honors <br> breaks and the
+ *  slash verse markers the sources use. */
+function hymnLines(html){
+  if (!html) return [];
+  let t = String(html)
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/\s*(p|div|li)\s*>/gi, '\n');
+  const d = document.createElement('div');
+  d.innerHTML = t;
+  t = d.textContent.replace(/\r/g, '');
+  let lines = t.split('\n').map(s => s.trim()).filter(Boolean);
+  // A single run with slash markers is really several verses.
+  if (lines.length === 1 && lines[0].includes('/')){
+    lines = lines[0].split('/').map(s => s.trim()).filter(Boolean);
+  }
+  return lines;
 }
 
 /** Epistle/Gospel for the liturgy, from the API's own abbreviated indices. */
@@ -645,15 +761,47 @@ function buildModel(){
       state.showHours ? PARISH.hoursNote : null,
       state.showNote  ? PARISH.confCatNote : null
     ].filter(Boolean),
-    hymn: state.hymnText.trim()
-      ? { label: state.hymnLabel.trim(), lines: state.hymnText.split('\n').map(s => s.trim()).filter(Boolean) }
-      : null,
+    hymns: buildHymns(principal),
+    icons: state.commems
+      .filter(c => c.useIcon && c.iconUrl)
+      .map(c => ({ name: c.name, url: c.iconUrl })),
     stories,
     readMore: readingsUrl(sun)
   };
 }
 function stripHtml(h){
   const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || '';
+}
+
+/** Selected hymns, in commemoration order, then troparion, kontakion, prayer.
+ *  A hymn belonging to anyone but the principal is labelled with its saint so
+ *  the blockquote is never misattributed. The manual paste box comes last. */
+const HYMN_KINDS = [
+  { key:'troparion', label:'Troparion', field:'troparionHtml', mode:'troparionMode' },
+  { key:'kontakion', label:'Kontakion', field:'kontakionHtml', mode:null },
+  { key:'prayer',    label:'Prayer',    field:'prayerHtml',    mode:null }
+];
+function buildHymns(principal){
+  const out = [];
+  state.commems.forEach(c => {
+    if (!c.hymns) return;
+    HYMN_KINDS.forEach(k => {
+      if (!c.want[k.key]) return;
+      const lines = hymnLines(c.hymns[k.field]);
+      if (!lines.length) return;
+      const mode = k.mode ? (c.hymns[k.mode] || '').trim() : '';
+      let label = k.label + (mode ? ' - Tone ' + mode.replace(/^tone\s*/i, '') : '');
+      if (c.name !== principal) label += ' (' + c.name + ')';
+      out.push({ label, lines });
+    });
+  });
+  if (state.hymnText.trim()){
+    out.push({
+      label: state.hymnLabel.trim(),
+      lines: state.hymnText.split('\n').map(s => s.trim()).filter(Boolean)
+    });
+  }
+  return out;
 }
 
 /* ===================================================================
@@ -705,11 +853,12 @@ function toMarkdown(M){
     L.push('## ' + M.principal);
     L.push('');
   }
-  if (M.hymn){
-    M.hymn.lines.forEach(l => L.push('> ' + l));
+  M.icons.forEach(ic => { L.push('![' + ic.name + '](' + ic.url + ')'); L.push(''); });
+  M.hymns.forEach(h => {
+    h.lines.forEach(l => L.push('> ' + l));
     L.push('');
-    if (M.hymn.label){ L.push('- **' + M.hymn.label + '**'); L.push(''); }
-  }
+    if (h.label){ L.push('- **' + h.label + '**'); L.push(''); }
+  });
   M.stories.forEach(s => {
     // Any write-up that is not the principal's needs its own name line, even
     // when it is the only one included, or the paragraphs read as the
@@ -783,10 +932,14 @@ function toHtml(M){
   M.notes.forEach(n => H.push('<em class="note">' + e(n) + '</em>'));
 
   if (M.principal) H.push('<h2>' + e(M.principal) + '</h2>');
-  if (M.hymn){
-    H.push('<blockquote>' + M.hymn.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
-    if (M.hymn.label) H.push('<p><strong>' + e(M.hymn.label) + '</strong></p>');
-  }
+  M.icons.forEach(ic => {
+    H.push('<p><img src="' + e(ic.url) + '" alt="' + e(ic.name) +
+           '" style="max-width:220px; height:auto"></p>');
+  });
+  M.hymns.forEach(h => {
+    H.push('<blockquote>' + h.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
+    if (h.label) H.push('<p><strong>' + e(h.label) + '</strong></p>');
+  });
   M.stories.forEach(s => {
     if (s.name !== M.principal){
       H.push('<p><strong>' + e(s.name) + '</strong></p>');
@@ -1022,29 +1175,30 @@ function renderWriteups(){
   }
   const principal = state.principal.trim();
   host.innerHTML = state.commems.map((c, i) => {
-    const isPrin = c.name === principal;
-    if (!c.story.length){
-      return `<div class="crow off"><div class="top">
-        <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>
-        ${isPrin ? '<span class="badge prin">principal</span>' : ''}</span>
-        <span style="font-size:12px; color:var(--muted)">no write-up available</span>
-      </div></div>`;
-    }
+    const badge = c.name === principal ? '<span class="badge prin">principal</span>' : '';
+    const active = c.useStory || c.useIcon || HYMN_KINDS.some(k => c.want[k.key]);
+    const storyCtl = c.story.length
+      ? `<input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}
+                title="Include the write-up">`
+      : '<span style="width:13px"></span>';
+    const storyInfo = c.story.length
+      ? (c.useStory
+          ? `paragraphs
+             <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
+                    data-para="${i}" style="width:52px; padding:2px 5px">
+             of ${c.story.length}`
+          : `${c.story.length} paragraph${c.story.length > 1 ? 's' : ''}`)
+      : 'no write-up';
     return `
-      <div class="crow ${c.useStory ? '' : 'off'}">
+      <div class="crow ${active ? '' : 'off'}">
         <div class="top">
-          <input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}>
-          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>
-          ${isPrin ? '<span class="badge prin">principal</span>' : ''}</span>
-          <span style="font-size:12px; color:var(--muted)">
-            ${c.useStory ? `paragraphs
-              <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
-                     data-para="${i}" style="width:52px; padding:2px 5px">
-              of ${c.story.length}` : `${c.story.length} paragraph${c.story.length>1?'s':''}`}
-          </span>
+          ${storyCtl}
+          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span>${badge}</span>
+          <span style="font-size:12px; color:var(--muted)">${storyInfo}</span>
         </div>
         ${c.useStory ? `<div class="story"><div class="prev">${
           esc(c.story.slice(0, Math.max(1, c.paraCount)).join(' '))}</div></div>` : ''}
+        ${lotsRow(c, i)}
       </div>`;
   }).join('');
 
@@ -1057,6 +1211,41 @@ function renderWriteups(){
     c.paraCount = Math.max(1, Math.min(c.story.length, Number(el.value) || 1));
     renderOut();
   });
+  host.querySelectorAll('[data-want]').forEach(el => el.onchange = () => {
+    const [i, kind] = el.dataset.want.split('.');
+    state.commems[+i].want[kind] = el.checked;
+    renderWriteups(); renderOut();
+  });
+  host.querySelectorAll('[data-icon]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.icon].useIcon = el.checked;
+    renderWriteups(); renderOut();
+  });
+}
+
+/** Hymn and icon controls for one commemoration. Only offers what the source
+ *  actually returned, so an unchecked box always means "not available". */
+function lotsRow(c, i){
+  if (!LOTS.key) return '';
+  if (!c.slug){
+    return '<div class="lots"><span class="muted">no hymnography match</span></div>';
+  }
+  if (!c.hymns) return '<div class="lots"><span class="muted">hymns unavailable</span></div>';
+  const boxes = HYMN_KINDS.map(k => {
+    const has = hymnLines(c.hymns[k.field]).length > 0;
+    if (!has) return '';
+    const mode = k.mode ? (c.hymns[k.mode] || '').trim() : '';
+    return `<label><input type="checkbox" data-want="${i}.${k.key}"
+      ${c.want[k.key] ? 'checked' : ''}>${k.label}${mode ? ' (Tone ' + esc(mode.replace(/^tone\s*/i,'')) + ')' : ''}</label>`;
+  }).filter(Boolean);
+  const icon = c.iconUrl
+    ? `<label><input type="checkbox" data-icon="${i}" ${c.useIcon ? 'checked' : ''}>icon</label>`
+    : '';
+  const src = (c.hymns.troparionSource || '').trim();
+  if (!boxes.length && !icon){
+    return '<div class="lots"><span class="muted">no hymns or icon for this commemoration</span></div>';
+  }
+  return `<div class="lots">${boxes.join('')}${icon}${
+    src ? `<span class="muted" title="${esc(src)}">source: ${esc(src.slice(0,42))}</span>` : ''}</div>`;
 }
 function move(i, delta){
   const j = i + delta;
@@ -1400,6 +1589,7 @@ async function selectDate(o){
     renderWriteups();
     renderOut();
     loadUpcoming();
+    attachLots(o);
   }catch(err){
     state.day = null; state.commems = [];
     st.textContent = 'orthocal.info unreachable';
