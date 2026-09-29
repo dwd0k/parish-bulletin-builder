@@ -109,6 +109,7 @@ button[disabled]{opacity:.45; cursor:not-allowed}
 .crow .arrows button{padding:0 5px; font-size:10px; line-height:14px}
 .crow .story{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); font-size:12px; color:var(--muted)}
 .crow .story .ctl{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.crow .story textarea{width:100%; min-height:70px; font-size:12.5px; padding:5px 6px; margin-top:5px}
 .crow .story .prev{margin-top:5px; color:var(--ink); font-size:12.5px; max-height:64px; overflow:hidden}
 .crow .hymns{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line)}
 .crow .hymn{display:flex; flex-direction:column; gap:4px; margin-bottom:8px}
@@ -132,6 +133,7 @@ button[disabled]{opacity:.45; cursor:not-allowed}
 .urow .utext{width:100%; padding:3px 6px; font-size:13px}
 .urow .usub{display:flex; align-items:center; gap:6px; padding-left:14px}
 .urow .usub .dash{color:#b6afa4; font-size:11px}
+.urow .usub .ulab{font-size:12px; color:var(--muted)}
 .urow .usub input{flex:1; padding:2px 6px; font-size:12.5px}
 .urow .addsub{align-self:flex-start; margin-left:14px; color:var(--muted)}
 
@@ -165,10 +167,6 @@ pre.code{
   color:#463f38; font-style:italic;
 }
 .preview blockquote p{margin:.25em 0}
-.preview .fm{
-  background:#f6f5f2; border:1px solid var(--line); border-radius:6px; padding:8px 10px;
-  font:12px/1.5 ui-monospace,Menlo,monospace; color:var(--muted); margin-bottom:14px;
-}
 .preview .div{text-align:center; color:var(--muted); letter-spacing:.4em; margin:1.6em 0 1em}
 .preview .fine{font-size:13px; color:var(--muted)}
 .preview em.note{display:block; margin:.8em 0; color:var(--muted)}
@@ -245,11 +243,7 @@ pre.code{
     <div class="panel">
       <h2>3 &middot; Services</h2>
       <div class="body">
-        <label style="display:flex; gap:8px; align-items:center; margin-bottom:10px">
-          <input type="checkbox" id="vespIn" checked>
-          <span>Great Vespers, Saturday 4pm</span>
-        </label>
-        <div class="field">
+        <div class="field" style="margin-bottom:0">
           <label class="f" for="ccIn">Confession / catechism cycle</label>
           <select id="ccIn">
             <option value="normal">Normal rotation</option>
@@ -257,28 +251,25 @@ pre.code{
             <option value="push">Skip and push forward (rotation shifts a week)</option>
           </select>
           <div class="hint" id="ccHint"></div>
+          <div class="hint">
+            Sets the line under each Great Vespers in section 4. To pause Vespers, uncheck its row there.
+          </div>
         </div>
-        <label style="display:flex; gap:8px; align-items:center; margin-bottom:8px">
-          <input type="checkbox" id="hoursIn" checked>
-          <span>Note the Third and Sixth Hours before Liturgy</span>
-        </label>
-        <label style="display:flex; gap:8px; align-items:center">
-          <input type="checkbox" id="noteIn" checked>
-          <span>Include the alternation footnote</span>
-        </label>
       </div>
     </div>
 
     <div class="panel">
       <h2>
-        <span>4 &middot; Upcoming dates <span class="status" id="upStatus"></span></span>
+        <span>4 &middot; Schedule <span class="status" id="upStatus"></span></span>
         <button class="mini" id="addUp" type="button">+ Add date</button>
       </h2>
       <div class="body">
         <div id="ulist" class="ulist"></div>
         <div class="hint" style="margin-top:8px">
-          Sundays and feast days for the next several weeks, all editable. Changing the bulletin
-          date rebuilds this list, though dates you added by hand are kept.
+          This week's services, then Great Vespers, Sundays and feast days for the next several
+          weeks, all editable. The commemorations under this Sunday are section 2's: renaming one
+          here renames it there, and removing one unchecks it. Changing the bulletin date rebuilds
+          this list, though dates you added by hand are kept.
         </div>
       </div>
     </div>
@@ -305,10 +296,10 @@ pre.code{
           <input type="text" id="hymnLabel" placeholder="Resurrectional Troparion - Tone 3">
         </div>
         <div class="field" style="margin-bottom:0">
-          <textarea id="hymnText" placeholder="One verse per line. Renders last, after the hymns above."></textarea>
+          <textarea id="hymnText" placeholder="Paste as one block, with / between lines. Renders last, after the hymns above."></textarea>
           <div class="hint">
-            Each hymn renders as a blockquote with its label in bold beneath it. A hymn under any
-            commemoration other than the principal is labelled with that saint's name.
+            Each hymn renders as a blockquote with its label in bold beneath it. A / becomes a line
+            break within the verse; pressing Enter in the box starts a new paragraph.
           </div>
         </div>
       </div>
@@ -371,7 +362,7 @@ const PARISH = {
   liturgyTime: '10am',
   // A Saturday known to be CATECHISM. Parity of every other Saturday derives from it.
   confCatAnchor: '2026-08-22',
-  hoursNote: 'The Third and Sixth Hours begin approximately 20 minutes before the Divine Liturgy on Sundays.',
+  hoursNote: 'The Third and Sixth Hours begin 20 minutes before the Divine Liturgy on Sundays.',
   confCatNote: 'Catechism and confession alternate every other Saturday after Vespers.'
 };
 
@@ -393,16 +384,14 @@ const ORDW = ['','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Ei
 const state = {
   date: null,            // {y,m,d}
   day: null,             // orthocal DaySchema for state.date
-  commems: [],           // [{name, isFeast, included, story:[paras], useStory, paraCount}]
+  commems: [],           // [{name, isFeast, included, story:[paras], useStory, paraCount, pasted, hymns}]
   weekDesc: '',
   principal: '',
   hymnLabel: '',
   hymnText: '',
-  vespers: true,
   confCat: 'normal',
-  showHours: true,
-  showNote: true,
-  // [{y,m,d,isSun,tone,level,time,included,manual,text,subs:[]}]
+  // [{y,m,d,isSun,tone,level,time,included,manual,text,subs:[],
+  //   kind:'vespers'|'liturgy'|'', cc, readings:{text,url}|null, linkCommems}]
   upcoming: [],
   news: [],              // [{id,title,html}]
   fmt: 'md',
@@ -427,7 +416,6 @@ function key(o){ return o.y + '-' + o.m + '-' + o.d; }
 function sameDay(a,b){ return a && b && a.y===b.y && a.m===b.m && a.d===b.d; }
 function longDate(o){ return DOW[dow(o)] + ', ' + MON[o.m-1] + ' ' + o.d + ', ' + o.y; }
 function shortDate(o){ return DOW[dow(o)] + ' ' + o.m + '/' + o.d; }
-function monthDay(o){ return MON[o.m-1] + ' ' + o.d; }
 function nextSunday(from){
   let o = from || toObj(new Date());
   const w = dow(o);
@@ -503,14 +491,6 @@ function serviceTitle(day, o){
 /** orthocal reports tone 0 on major feasts of the Lord, which has no tone. */
 function toneSuffix(tone){ return tone ? ', Tone ' + tone : ''; }
 
-function seasonTag(weekDesc, day){
-  const s = (weekDesc + ' ' + (arr(day.titles)[0] || '')).toLowerCase();
-  if (s.includes('lent')) return 'lent';
-  if (s.includes('pascha')) return 'pascha';
-  if (s.includes('pentecost')) return 'pentecost';
-  return 'feast';
-}
-
 /** Split a story's HTML into plain paragraphs. */
 function storyParas(html){
   const d = document.createElement('div');
@@ -576,6 +556,8 @@ function buildCommems(day){
       name, isFeast: i < feasts.length,
       included: true,
       story: paras, useStory: false, paraCount: Math.min(2, paras.length),
+      // Write-up pasted by hand when orthocal has none. Blank lines split paragraphs.
+      pasted: '',
       // Hymns typed in by hand, in section 6: [{label, text}]
       hymns: []
     };
@@ -628,28 +610,24 @@ function buildModel(){
   const day = state.day;
   if (!day) return null;
   const sun = state.date;
-  const sat = addDays(sun, -1);
   const included = state.commems.filter(c => c.included);
   const principal = state.principal.trim() || (included[0] ? included[0].name : '');
   const weekDesc = state.weekDesc.trim() || computeWeekDesc(day);
 
-  // Saturday block
-  let saturday = null;
-  if (state.vespers){
-    saturday = { label: `${shortDate(sat)}, ${PARISH.vespersTime}: Great Vespers`, sub: [] };
-    if (state.confCat === 'normal'){
-      saturday.sub.push('Followed by ' + confCatFor(sat, 0));
-    }
-  }
-
-  // Principal service line
-  const service = {
-    label: `${shortDate(sun)}, ${PARISH.liturgyTime}: Divine Liturgy - ` +
-           `${serviceTitle(day, sun)}${toneSuffix(day.tone)}`,
-    sub: included.map(c => c.name),
-    readings: liturgyReadings(day),
-    readingsUrl: readingsUrl(sun)
-  };
+  // Every schedule line, this week's included, is a row in section 4.
+  const schedule = state.upcoming.filter(u => u.included).map(u => ({
+    line: upcomingLine(u),
+    // A row with no time is there for information, not as a service.
+    timed: !!u.time.trim(),
+    subs: [
+      ...(u.kind === 'vespers' && u.cc.trim() ? [u.cc.trim()] : []),
+      // Live from section 2, never a copy, so the two cannot disagree.
+      ...(u.linkCommems ? included.map(c => c.name.trim()).filter(Boolean) : []),
+      ...u.subs.map(s => s.trim()).filter(Boolean)
+    ],
+    readings: (u.readings && u.readings.text.trim())
+      ? { text: u.readings.text.trim(), url: u.readings.url } : null
+  }));
 
   // Section 6 chooses body content independently of the schedule, so this
   // deliberately does not filter on c.included. Grouped by commemoration so a
@@ -658,29 +636,24 @@ function buildModel(){
   const entries = state.commems.map(c => ({
     name: c.name,
     hymns: c.hymns
-      .map(h => ({ label: h.label.trim(), lines: verseLines(h.text) }))
-      .filter(h => h.lines.length),
-    paras: (c.useStory && c.story.length)
-      ? c.story.slice(0, Math.max(1, c.paraCount)) : []
+      .map(h => ({ label: h.label.trim(), stanzas: hymnStanzas(h.text) }))
+      .filter(h => h.stanzas.length),
+    paras: !c.useStory ? []
+      : c.story.length ? c.story.slice(0, Math.max(1, c.paraCount))
+      : pastedParas(c.pasted)
   })).filter(e => e.hymns.length || e.paras.length);
 
   // A hymn belonging to no commemoration, rendered after the entries.
-  const extraLines = verseLines(state.hymnText);
-  const extraHymns = extraLines.length
-    ? [{ label: state.hymnLabel.trim(), lines: extraLines }] : [];
+  const extraStanzas = hymnStanzas(state.hymnText);
+  const extraHymns = extraStanzas.length
+    ? [{ label: state.hymnLabel.trim(), stanzas: extraStanzas }] : [];
 
   return {
     date: sun, weekDesc, principal,
-    season: seasonTag(weekDesc, day),
-    range: monthDay(sun) + ' - ' + monthDay(addDays(sun, 7)),
     news: state.news.filter(n => n.title.trim() || stripHtml(n.html).trim()),
-    saturday, service,
-    upcoming: state.upcoming.filter(u => u.included),
+    schedule,
     // Hours note first so it sits above the alternation footnote.
-    notes: [
-      state.showHours ? PARISH.hoursNote : null,
-      state.showNote  ? PARISH.confCatNote : null
-    ].filter(Boolean),
+    notes: [PARISH.hoursNote, PARISH.confCatNote],
     entries, extraHymns,
     hasBody: entries.length > 0 || extraHymns.length > 0,
     hasParas: entries.some(e => e.paras.length > 0),
@@ -691,24 +664,43 @@ function stripHtml(h){
   const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || '';
 }
 
-/** A hymn textarea into blockquote lines, one verse per line. */
-function verseLines(text){
-  return String(text || '').split('\n').map(t => t.trim()).filter(Boolean);
+/** A pasted hymn into stanzas of lines. Hymn texts arrive as one block with "/"
+ *  marking each line, which renders as a soft break; a newline typed in the box
+ *  is a hard break and starts a new stanza. */
+function hymnStanzas(text){
+  return String(text || '').split('\n')
+    .map(st => st.split('/').map(l => l.trim()).filter(Boolean))
+    .filter(st => st.length);
+}
+/** A pasted write-up into paragraphs, split on blank lines. */
+function pastedParas(text){
+  return String(text || '').split(/\n\s*\n/)
+    .map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+}
+/** Blockquote lines for Markdown: two trailing spaces is a soft break, a bare
+ *  ">" separates stanzas. */
+function mdQuote(stanzas){
+  const out = [];
+  stanzas.forEach((st, i) => {
+    if (i) out.push('>');
+    st.forEach((l, j) => out.push('> ' + l + (j < st.length - 1 ? '  ' : '')));
+  });
+  return out;
+}
+/** The same for HTML: one paragraph per stanza, <br> between its lines. */
+function htmlQuote(stanzas, raw){
+  return '<blockquote>' +
+    stanzas.map(st => '<p>' + st.map(l => raw ? l : esc(l)).join('<br>') + '</p>').join('') +
+    '</blockquote>';
 }
 
 /* ===================================================================
    RENDERER: MARKDOWN
    =================================================================== */
 function toMarkdown(M){
+  // No front matter or title: the body is the email, and the week and
+  // commemoration live in the filename shown above the output.
   const L = [];
-  L.push('---');
-  L.push(`tags: [bulletin, ${M.season}]`);
-  L.push('date: ' + iso(M.date));
-  L.push(`week: ${M.weekDesc} (${M.range})`);
-  L.push('---');
-  L.push('');
-  L.push(`# ${M.weekDesc}${M.principal ? ' (' + M.principal + ')' : ''}`);
-  L.push('');
 
   if (M.news.length){
     L.push('## News');
@@ -725,21 +717,12 @@ function toMarkdown(M){
 
   L.push('## Schedule');
   L.push('');
-  if (M.saturday){
-    L.push('- **' + M.saturday.label + '**');
-    M.saturday.sub.forEach(s => L.push('\t- ' + s));
-  }
-  L.push('- **' + M.service.label + '**');
-  M.service.sub.forEach(s => L.push('\t- ' + s));
-  if (M.service.readings.length){
-    L.push('\t- Readings: [' + M.service.readings.join('; ') + '](' + M.service.readingsUrl + ')');
-  }
-  M.upcoming.forEach(u => {
-    // A row with no time is there for information, not as a service. Italic and
-    // unbolded so nobody reads it as "there is a service that day".
-    const mark = u.time.trim() ? '**' : '*';
-    L.push('- ' + mark + upcomingLine(u) + mark);
-    u.subs.forEach(s => { if (s.trim()) L.push('\t- ' + s.trim()); });
+  M.schedule.forEach(r => {
+    // Untimed rows are italic and unbolded so nobody reads them as a service.
+    const mark = r.timed ? '**' : '*';
+    L.push('- ' + mark + r.line + mark);
+    r.subs.forEach(s => L.push('\t- ' + s));
+    if (r.readings) L.push('\t- Readings: [' + r.readings.text + '](' + r.readings.url + ')');
   });
   L.push('');
   M.notes.forEach(n => { L.push('*' + n + '*'); L.push(''); });
@@ -748,7 +731,7 @@ function toMarkdown(M){
     L.push('## Commemorations');
     L.push('');
     const hymnOut = h => {
-      h.lines.forEach(l => L.push('> ' + l));
+      mdQuote(h.stanzas).forEach(l => L.push(l));
       L.push('');
       if (h.label){ L.push('- **' + h.label + '**'); L.push(''); }
     };
@@ -768,7 +751,7 @@ function toMarkdown(M){
   L.push('+ + +');
   L.push('');
   L.push('**' + PARISH.name + '**');
-  PARISH.troparion.forEach(t => L.push('> ' + (t.cont ? '    ' : '') + t.text + ' '));
+  mdQuote([PARISH.troparion.map(t => (t.cont ? '    ' : '') + t.text)]).forEach(l => L.push(l));
   L.push('');
   L.push(`${PARISH.priest} · [${PARISH.email}](mailto:${PARISH.email}) · ${PARISH.phone}`);
   L.push(PARISH.address);
@@ -783,10 +766,6 @@ function toMarkdown(M){
 function toHtml(M){
   const e = esc;
   const H = [];
-  H.push('<div class="fm">' +
-    `tags: [bulletin, ${e(M.season)}]<br>date: ${iso(M.date)}<br>week: ${e(M.weekDesc)} (${e(M.range)})` +
-    '</div>');
-  H.push(`<h1>${e(M.weekDesc)}${M.principal ? ' (' + e(M.principal) + ')' : ''}</h1>`);
 
   if (M.news.length){
     H.push('<h2>News</h2>');
@@ -797,27 +776,14 @@ function toHtml(M){
   }
 
   H.push('<h2>Schedule</h2><ul>');
-  if (M.saturday){
-    H.push('<li><strong>' + e(M.saturday.label) + '</strong>');
-    if (M.saturday.sub.length){
-      H.push('<ul>' + M.saturday.sub.map(s => '<li>' + e(s) + '</li>').join('') + '</ul>');
+  M.schedule.forEach(r => {
+    const tag = r.timed ? 'strong' : 'em';
+    H.push('<li><' + tag + '>' + e(r.line) + '</' + tag + '>');
+    const subs = r.subs.map(s => '<li>' + e(s) + '</li>');
+    if (r.readings){
+      subs.push('<li>Readings: <a href="' + e(r.readings.url) + '">' + e(r.readings.text) + '</a></li>');
     }
-    H.push('</li>');
-  }
-  H.push('<li><strong>' + e(M.service.label) + '</strong><ul>');
-  M.service.sub.forEach(s => H.push('<li>' + e(s) + '</li>'));
-  if (M.service.readings.length){
-    H.push('<li>Readings: <a href="' + e(M.service.readingsUrl) + '">' +
-           e(M.service.readings.join('; ')) + '</a></li>');
-  }
-  H.push('</ul></li>');
-  M.upcoming.forEach(u => {
-    const tag = u.time.trim() ? 'strong' : 'em';
-    H.push('<li><' + tag + '>' + e(upcomingLine(u)) + '</' + tag + '>');
-    const subs = u.subs.filter(s => s.trim());
-    if (subs.length){
-      H.push('<ul>' + subs.map(s => '<li>' + e(s.trim()) + '</li>').join('') + '</ul>');
-    }
+    if (subs.length) H.push('<ul>' + subs.join('') + '</ul>');
     H.push('</li>');
   });
   H.push('</ul>');
@@ -826,7 +792,7 @@ function toHtml(M){
   if (M.hasBody){
     H.push('<h2>Commemorations</h2>');
     const hymnOut = h => {
-      H.push('<blockquote>' + h.lines.map(l => '<p>' + e(l) + '</p>').join('') + '</blockquote>');
+      H.push(htmlQuote(h.stanzas));
       if (h.label) H.push('<p><strong>' + e(h.label) + '</strong></p>');
     };
     M.entries.forEach(en => {
@@ -842,8 +808,8 @@ function toHtml(M){
 
   H.push('<div class="div">+ + +</div>');
   H.push('<p><strong>' + e(PARISH.name) + '</strong></p>');
-  H.push('<blockquote>' + PARISH.troparion.map(t =>
-    '<p>' + (t.cont ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '') + e(t.text) + '</p>').join('') + '</blockquote>');
+  H.push(htmlQuote([PARISH.troparion.map(t =>
+    (t.cont ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '') + e(t.text))], true));
   H.push('<p class="fine">' + e(PARISH.priest) +
     ' &middot; <a href="mailto:' + e(PARISH.email) + '">' + e(PARISH.email) + '</a>' +
     ' &middot; ' + e(PARISH.phone) + '<br>' + e(PARISH.address) + '<br>' +
@@ -1023,15 +989,17 @@ function renderCommems(){
 
   host.querySelectorAll('[data-inc]').forEach(el => el.onchange = () => {
     state.commems[+el.dataset.inc].included = el.checked;
-    syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
+    syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderOut();
   });
-  // No re-render on input here, or the field loses focus mid-word. Section 6
-  // shows the same names, so patch its labels in place instead.
+  // No re-render on input here, or the field loses focus mid-word. Sections 4
+  // and 6 show the same names, so patch them in place instead.
   host.querySelectorAll('[data-name]').forEach(el => el.oninput = () => {
     const i = +el.dataset.name;
     state.commems[i].name = el.value;
     const echo = document.querySelector(`#wlist [data-wname="${i}"]`);
     if (echo) echo.textContent = el.value;
+    const row = document.querySelector(`#ulist [data-cname="${i}"]`);
+    if (row) row.value = el.value;
     syncPrincipal(); renderOut();
   });
   host.querySelectorAll('[data-up]').forEach(el => el.onclick = () => move(+el.dataset.up, -1));
@@ -1048,7 +1016,7 @@ function renderCommems(){
       const [item] = state.commems.splice(dragIdx, 1);
       state.commems.splice(to, 0, item);
       dragIdx = null;
-      syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
+      syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderOut();
     };
   });
 }
@@ -1067,10 +1035,9 @@ function renderWriteups(){
   // owns it, so every box behaves and reads the same way.
   host.innerHTML = state.commems.map((c, i) => {
     const active = c.useStory || c.hymns.length > 0;
-    const storyCtl = c.story.length
-      ? `<input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}
-                title="Include the write-up">`
-      : '<span style="width:13px"></span>';
+    // Every row has the box; with no orthocal story it opens a paste field.
+    const storyCtl = `<input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''}
+                title="Include a write-up">`;
     const storyInfo = c.story.length
       ? (c.useStory
           ? `paragraphs
@@ -1078,7 +1045,7 @@ function renderWriteups(){
                     data-para="${i}" style="width:52px; padding:2px 5px">
              of ${c.story.length}`
           : `${c.story.length} paragraph${c.story.length > 1 ? 's' : ''}`)
-      : 'no write-up';
+      : (c.useStory ? 'pasted write-up' : 'no write-up');
     return `
       <div class="crow ${active ? '' : 'off'}">
         <div class="top">
@@ -1086,8 +1053,11 @@ function renderWriteups(){
           <span class="nm"><span data-wname="${i}">${esc(c.name)}</span></span>
           <span style="font-size:12px; color:var(--muted)">${storyInfo}</span>
         </div>
-        ${c.useStory ? `<div class="story"><div class="prev">${
-          esc(c.story.slice(0, Math.max(1, c.paraCount)).join(' '))}</div></div>` : ''}
+        ${!c.useStory ? ''
+          : c.story.length ? `<div class="story"><div class="prev">${
+              esc(c.story.slice(0, Math.max(1, c.paraCount)).join(' '))}</div></div>`
+          : `<div class="story"><textarea data-paste="${i}"
+              placeholder="Paste a write-up. A blank line separates paragraphs.">${esc(c.pasted)}</textarea></div>`}
         ${hymnBox(c, i)}
       </div>`;
   }).join('');
@@ -1095,6 +1065,9 @@ function renderWriteups(){
   host.querySelectorAll('[data-story]').forEach(el => el.onchange = () => {
     state.commems[+el.dataset.story].useStory = el.checked;
     renderWriteups(); renderOut();
+  });
+  host.querySelectorAll('[data-paste]').forEach(el => el.oninput = () => {
+    state.commems[+el.dataset.paste].pasted = el.value; renderOut();
   });
   host.querySelectorAll('[data-para]').forEach(el => el.oninput = () => {
     const c = state.commems[+el.dataset.para];
@@ -1125,7 +1098,7 @@ function move(i, delta){
   const j = i + delta;
   if (j < 0 || j >= state.commems.length) return;
   const t = state.commems[i]; state.commems[i] = state.commems[j]; state.commems[j] = t;
-  syncPrincipal(); renderCommems(); renderWriteups(); renderOut();
+  syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderOut();
 }
 /** Keep the principal heading tracking the first checked item unless hand-edited. */
 let principalEdited = false;
@@ -1146,7 +1119,7 @@ function hymnBox(c, i){
         <button class="mini" data-hrm="${i}.${j}" type="button" title="Remove this hymn">&times;</button>
       </div>
       <textarea data-htext="${i}.${j}"
-        placeholder="One verse per line. Slash markers in the source mark the line breaks.">${esc(h.text)}</textarea>
+        placeholder="Paste as one block, with / between lines. Enter starts a new paragraph.">${esc(h.text)}</textarea>
     </div>`).join('');
   return `<div class="hymns">${rows}
     <button class="mini addhymn" data-addhymn="${i}" type="button">+ add hymn</button>
@@ -1160,12 +1133,50 @@ function sortUpcoming(){
   state.upcoming.sort((a, b) =>
     a.y - b.y || a.m - b.m || a.d - b.d || (a.manual ? 1 : 0) - (b.manual ? 1 : 0));
 }
+/** Conf/cat line for a calendar-derived Vespers row, from the section 3 select.
+ *  "skip" drops only this week's; "push" drops this week's and shifts the rest. */
+function ccSeed(u){
+  if (dow(u) !== 6) return '';
+  const thisWeek = sameDay(u, addDays(state.date, -1));
+  if (thisWeek) return state.confCat === 'normal' ? 'Followed by ' + confCatFor(u, 0) : '';
+  return 'Followed by ' + confCatFor(u, state.confCat === 'push' ? 1 : 0);
+}
+function vespersRow(o, included){
+  const u = {
+    y:o.y, m:o.m, d:o.d, isSun:false, tone:0, level:0, manual:false,
+    kind:'vespers', text:'Great Vespers', subs:[], time: PARISH.vespersTime,
+    cc:'', readings:null, linkCommems:false, included
+  };
+  u.cc = ccSeed(u);
+  return u;
+}
+/** This bulletin's own services: the eve's Vespers and the day's Liturgy. */
+function bulletinRows(){
+  const day = state.day, o = state.date;
+  if (!day) return [];
+  const rd = liturgyReadings(day);
+  return [
+    vespersRow(addDays(o, -1), true),
+    {
+      y:o.y, m:o.m, d:o.d, isSun: dow(o) === 0, tone: day.tone,
+      level: day.feast_level || 0, manual:false, kind:'liturgy',
+      text: `Divine Liturgy - ${serviceTitle(day, o)}${toneSuffix(day.tone)}`,
+      subs:[], time: PARISH.liturgyTime, cc:'',
+      readings: rd.length ? { text: rd.join('; '), url: readingsUrl(o) } : null,
+      linkCommems: true, included: true
+    }
+  ];
+}
 async function loadUpcoming(){
   const st = document.getElementById('upStatus');
   st.textContent = 'loading';
   st.className = 'status';
   // Hand-added rows are user data and survive a date change, including a failure.
   const kept = state.upcoming.filter(u => u.manual);
+  // This week's rows need only the day already fetched, so they show at once.
+  const base = bulletinRows();
+  state.upcoming = base.concat(kept);
+  sortUpcoming(); renderUpcoming(); renderOut();
   try{
     const start = addDays(state.date, 1);
     const end   = addDays(state.date, 42);
@@ -1191,11 +1202,14 @@ async function loadUpcoming(){
       if (!isSun && lvl < 5) continue;
       const feasts = arr(info.feasts);
       const feastName = (feasts[0] || info.summary_title || '').trim();
+      // Great Vespers the evening before each later Sunday, checked with it.
+      if (isSun && i >= 2) out.push(vespersRow(addDays(o, -1), i <= 7));
       out.push({
         y:o.y, m:o.m, d:o.d, isSun,
         tone: info.tone,
         level: lvl,
         manual: false,
+        kind: '', cc: '', readings: null, linkCommems: false,
         text: upcomingSeedText(info, o),
         // A Sunday names its feast as a sub-point; a weekday entry IS the feast,
         // so the name is already in the main line.
@@ -1205,14 +1219,14 @@ async function loadUpcoming(){
         included: (isSun && i <= 7) || lvl >= 6
       });
     }
-    state.upcoming = out.concat(kept);
+    state.upcoming = base.concat(out, kept);
     sortUpcoming();
     st.textContent = '';
     renderUpcoming();
   }catch(err){
     st.textContent = 'unavailable';
     st.className = 'status err';
-    state.upcoming = kept;
+    state.upcoming = base.concat(kept);
     sortUpcoming();
     renderUpcoming();
   }
@@ -1226,8 +1240,25 @@ function renderUpcoming(){
   }
   host.innerHTML = state.upcoming.map((u, i) => {
     const rank = u.manual ? 'added by hand'
+               : u.linkCommems ? 'this bulletin'
                : u.level >= 6 ? 'great feast'
                : u.level >= 5 ? 'vigil rank' : '';
+    const sub = (attr, val, rmAttr, label, ph) => `
+          <div class="usub">
+            <span class="dash">&mdash;</span>
+            ${label ? `<span class="ulab">${label}</span>` : ''}
+            <input type="text" ${attr} value="${esc(val)}" placeholder="${ph || 'sub-point'}">
+            <button class="mini" ${rmAttr} type="button">&times;</button>
+          </div>`;
+    const ccLine = (u.kind === 'vespers' && u.cc) ? sub(`data-cc="${i}"`, u.cc, `data-ccrm="${i}"`) : '';
+    // The commemorations are section 2's own entries, edited in place.
+    const commemLines = u.linkCommems
+      ? state.commems.map((c, k) => c.included
+          ? sub(`data-cname="${k}"`, c.name, `data-cunc="${k}" title="Uncheck in section 2"`)
+          : '').join('')
+      : '';
+    const rdLine = u.readings
+      ? sub(`data-rd="${i}"`, u.readings.text, `data-rdrm="${i}"`, 'Readings:') : '';
     return `
     <div class="urow ${u.included ? '' : 'off'}">
       <input type="checkbox" data-up="${i}" ${u.included ? 'checked' : ''}>
@@ -1243,12 +1274,9 @@ function renderUpcoming(){
         </div>
         <input type="text" data-text="${i}" value="${esc(u.text)}" class="utext"
                placeholder="${u.manual ? 'Vesperal Liturgy for ...' : 'service description'}">
-        ${u.subs.map((s, j) => `
-          <div class="usub">
-            <span class="dash">&mdash;</span>
-            <input type="text" data-sub="${i}.${j}" value="${esc(s)}" placeholder="sub-point">
-            <button class="mini" data-subrm="${i}.${j}" type="button">&times;</button>
-          </div>`).join('')}
+        ${ccLine}${commemLines}
+        ${u.subs.map((s, j) => sub(`data-sub="${i}.${j}"`, s, `data-subrm="${i}.${j}"`)).join('')}
+        ${rdLine}
         <button class="mini addsub" data-addsub="${i}" type="button">+ sub-point</button>
       </div>
     </div>`;
@@ -1268,6 +1296,34 @@ function renderUpcoming(){
   host.querySelectorAll('[data-sub]').forEach(el => el.oninput = () => {
     const [i, j] = el.dataset.sub.split('.').map(Number);
     state.upcoming[i].subs[j] = el.value; renderOut();
+  });
+  host.querySelectorAll('[data-cc]').forEach(el => el.oninput = () => {
+    state.upcoming[+el.dataset.cc].cc = el.value; renderOut();
+  });
+  host.querySelectorAll('[data-rd]').forEach(el => el.oninput = () => {
+    state.upcoming[+el.dataset.rd].readings.text = el.value; renderOut();
+  });
+  // Renaming here is renaming the commemoration: patch sections 2 and 6 in place.
+  host.querySelectorAll('[data-cname]').forEach(el => el.oninput = () => {
+    const k = +el.dataset.cname;
+    state.commems[k].name = el.value;
+    const a = document.querySelector(`#clist [data-name="${k}"]`);
+    if (a) a.value = el.value;
+    const b = document.querySelector(`#wlist [data-wname="${k}"]`);
+    if (b) b.textContent = el.value;
+    syncPrincipal(); renderOut();
+  });
+  host.querySelectorAll('[data-cunc]').forEach(el => el.onclick = () => {
+    state.commems[+el.dataset.cunc].included = false;
+    syncPrincipal(); renderCommems(); renderUpcoming(); renderOut();
+  });
+  host.querySelectorAll('[data-ccrm]').forEach(el => el.onclick = () => {
+    state.upcoming[+el.dataset.ccrm].cc = '';
+    renderUpcoming(); renderOut();
+  });
+  host.querySelectorAll('[data-rdrm]').forEach(el => el.onclick = () => {
+    state.upcoming[+el.dataset.rdrm].readings = null;
+    renderUpcoming(); renderOut();
   });
   // Structural changes do re-render.
   host.querySelectorAll('[data-date]').forEach(el => el.onchange = () => {
@@ -1297,6 +1353,7 @@ function addUpcoming(){
   state.upcoming.push({
     y:o.y, m:o.m, d:o.d, isSun: dow(o) === 0,
     tone: 0, level: 0, manual: true,
+    kind: '', cc: '', readings: null, linkCommems: false,
     // Blank time: a hand-added date is usually an evening service, and a wrong
     // prefilled 10am is worse than an empty field the line renders without.
     text: '', subs: [], time: '', included: true
@@ -1478,8 +1535,7 @@ async function selectDate(o){
     st.className = 'status';
     renderCommems();
     renderWriteups();
-    renderOut();
-    loadUpcoming();
+    loadUpcoming();   // seeds this week's rows synchronously, then renders
   }catch(err){
     state.day = null; state.commems = [];
     st.textContent = 'orthocal.info unreachable';
@@ -1514,10 +1570,12 @@ function wire(){
   $('hymnLabel').oninput = e => { state.hymnLabel = e.target.value; renderOut(); };
   $('hymnText').oninput  = e => { state.hymnText  = e.target.value; renderOut(); };
 
-  $('vespIn').onchange = e => { state.vespers = e.target.checked; renderOut(); };
-  $('ccIn').onchange   = e => { state.confCat = e.target.value; renderOut(); };
-  $('hoursIn').onchange = e => { state.showHours = e.target.checked; renderOut(); };
-  $('noteIn').onchange  = e => { state.showNote  = e.target.checked; renderOut(); };
+  $('ccIn').onchange = e => {
+    state.confCat = e.target.value;
+    // Reseeds the line on calendar-derived Vespers rows, overwriting any edit to it.
+    state.upcoming.forEach(u => { if (u.kind === 'vespers' && !u.manual) u.cc = ccSeed(u); });
+    renderUpcoming(); renderOut();
+  };
   $('addUp').onclick    = addUpcoming;
 
   $('addNews').onclick = () => {

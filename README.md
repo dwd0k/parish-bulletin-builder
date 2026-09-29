@@ -57,11 +57,15 @@ Scripture references are converted from orthocal's `15.1-11` style to the house
 
 ### Hymns
 
-Hymns are typed or pasted in by hand, under whichever commemoration they belong to in
-Section 6. Any commemoration can carry any number of hymns, each with its own label
-line and verses (one per line). There is also a standalone pair at the bottom of
-Section 6 for a hymn tied to no commemoration, which renders last and persists across
-date changes.
+Hymns are pasted in by hand, under whichever commemoration they belong to in Section 6.
+Any commemoration can carry any number of hymns, each with its own label line. There is
+also a standalone pair at the bottom of Section 6 for a hymn tied to no commemoration,
+which renders last and persists across date changes.
+
+Paste a hymn exactly as published, one block with " / " between its lines. Each slash
+becomes a soft line break (`<br>` in HTML, a two-space break in Markdown) and the slash
+itself is dropped. A newline typed in the box is a hard break and starts a new paragraph
+in the blockquote. The footer troparion uses the same soft breaks.
 
 Automatic hymnography was investigated and rejected. livesofthesaintscalendar.com has
 an API with a `hymnography` endpoint, but measured against this parish's own 2026
@@ -88,8 +92,8 @@ Standing content lives in the `PARISH` object at the top of the `<script>` block
 church name, troparion, clergy contact, address, service times, and
 `confCatAnchor`.
 
-`hoursNote` and `confCatNote` are the two standing footnotes under the schedule, each
-with its own checkbox in Section 3. The Hours note renders above the catechism note.
+`hoursNote` and `confCatNote` are the two standing footnotes under the schedule. Both
+always render, the Hours note above the catechism note.
 
 `confCatAnchor` is a Saturday known to be **catechism**. The confession/catechism
 alternation for every other Saturday is derived from it. If you use "skip and push
@@ -102,6 +106,10 @@ One model, two independent renderers, so the two views cannot drift:
 
 - **Markdown** for the Obsidian vault file. The suggested filename is shown above
   the output with its own copy button.
+
+The output has no front matter and no title heading: it is the email body, starting at
+News (or Schedule when there is no news). The week and title commemoration appear only
+in the filename line.
 - **HTML** for anything that takes markup.
 
 "Copy for Realm" puts rich HTML and plain Markdown on the clipboard together, so
@@ -120,9 +128,11 @@ The two decisions the panels separate:
   commemoration names the title. Selection, ordering, and name editing only.
 - **Section 6 (Write-ups & hymns)** chooses what appears in the body. It is
   deliberately independent: a write-up can be included for a commemoration left off
-  the schedule, and a scheduled commemoration needs no write-up.
+  the schedule, and a scheduled commemoration needs no write-up. Every commemoration
+  has a write-up checkbox; one orthocal has no story for opens a box to paste text into,
+  with blank lines separating paragraphs.
 
-Renaming or reordering in Section 2 is reflected in Section 6 immediately.
+Renaming or reordering in Section 2 is reflected in Sections 4 and 6 immediately.
 
 ## The Commemorations section
 
@@ -134,12 +144,22 @@ the whole section is omitted.
 
 The commemoration named in Section 2 drives only the title and the filename.
 
-## Upcoming dates
+## Schedule
 
-Section 4 seeds itself from the calendar with Sundays plus vigil-rank and greater
-feasts for the next six weeks, then gets out of the way. Every row's date text, service
-time, description, and sub-points are editable, rows can be removed, and `+ Add date`
-enters one by hand with its own date picker.
+Section 4 is the whole schedule. It seeds itself with this bulletin's Great Vespers and
+Divine Liturgy, then Great Vespers, Sundays, and vigil-rank and greater feasts for the
+next six weeks, and gets out of the way. Every row's service time, description, and
+sub-points are editable, rows can be removed (unchecking this week's Vespers is how to
+pause it), and `+ Add date` enters one by hand with its own date picker.
+
+Three kinds of line stay linked to their source instead of being copies:
+
+- The commemorations under this bulletin's Liturgy are Section 2's entries. Renaming one
+  in the row renames it everywhere; removing one unchecks it in Section 2.
+- The Readings line keeps its OCA link; only the reference text is editable.
+- The confession/catechism line under each Great Vespers is set by the Section 3 select.
+  Changing the select rewrites it on every calendar-derived Vespers row: "skip" clears
+  this week's only, "push" clears this week's and shifts later weeks by one.
 
 Changing the bulletin date rebuilds the derived rows and discards edits to them.
 Rows you added by hand are kept, including when orthocal is unreachable.
@@ -151,7 +171,7 @@ anyone from reading it as one. Filling in a time makes the line bold.
 ## Editing after the fact
 
 The app produces a starting point, not a final draft. Commemoration names,
-the week description, and the principal-commemoration heading are all editable
+the week description, and the title commemoration (which names the file) are all editable
 in place, because orthocal's names carry their own casing and year suffixes
 ("Hieromartyr Irenaeus, bishop of Lyons (202)") and the parish does not always
 use the calendar's own naming for a week.
