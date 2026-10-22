@@ -1,177 +1,176 @@
 # Parish Bulletin Builder
 
-A single self-contained HTML page that assembles the weekly email bulletin for
-Saint Andrew the First-Called Orthodox Church (OCA), New Port Richey, FL.
+Builds the weekly email bulletin for Saint Andrew the First-Called Orthodox Church
+(OCA), New Port Richey, FL. It keeps a parish events calendar, pulls the day's
+commemorations, Lives and hymns from oca.org, lets you pick an icon for each
+commemoration, and saves drafts and finals. The output is copied into Realm, and a
+final can also be written to the Obsidian vault as Markdown.
 
-Pick a date, choose and order the commemorations, set the schedule, type any news,
-then copy the result into Realm. Nothing is stored: no backend, no database, no
-localStorage, no login. Close the tab and the session is gone.
-
-There is no AI in this app. Every liturgical value is a lookup or a template.
+There is no AI in this app. Every liturgical value is a lookup or a template, and
+OCA text is used verbatim.
 
 ## Running it
 
-`bulletin.html` is the whole program. Open it in a browser, or serve it from any
-static host:
-
 ```bash
-python3 -m http.server 8731
+cd /Users/daniel/Code/parish-bulletin-builder && node server.mjs
 ```
 
-Then visit `http://127.0.0.1:8731/bulletin.html`.
+Then open **http://127.0.0.1:8731**. Stop it with Ctrl+C.
 
-Deploying means uploading that one file. It works from any subpath and requests
-nothing but `orthocal.info`.
+It needs Node 22 or later and nothing else: no `npm install`. `npm start` and
+`npm test` work too. The server listens on 127.0.0.1 only, so nothing outside this
+Mac can reach it.
 
-Note: the "Copy for Realm" button uses the async clipboard API, which browsers
-only allow on `https://` or `localhost`. Opened straight off the disk with
-`file://` it falls back to a selection copy, which usually still works but is less
-reliable. Serve it rather than double-clicking it.
+## The two tabs
+
+**Calendar** is the parish schedule. The month grid shows each day's OCA feasts and
+the parish's events.
+
+- **Refresh OCA data** fetches the next eight weeks (and the week before) from oca.org
+  into the local cache. It takes about half a minute and shows progress. Hatched days
+  are not cached yet; **Fetch this month from OCA** appears when the month you are
+  looking at has some.
+- **Generate services** adds a Saturday Great Vespers, a Sunday Divine Liturgy titled
+  from OCA ("Divine Liturgy - 20th Sunday after Pentecost, Tone 3"), and an untimed
+  entry for each weekday great feast. It never overwrites an event you edited and never
+  recreates one you deleted. Opening a new bulletin runs it for that bulletin's weeks.
+- Click a day, or an event on the grid, to edit it in the day panel. Changes collect
+  there until you press **Save** (or **Discard**); leaving a day with unsaved changes
+  asks first.
+- Feasts can be renamed, removed or added.
+- On a day with a Liturgy, the Liturgy holds one list: the day's commemorations, the
+  Readings line, and lines you add, in any order (the arrows move a line up or down,
+  so a line announcing a baptism can sit between commemorations). Unarranged, the
+  commemorations come first, then Readings, then new lines. Each commemoration's
+  checkbox says whether a new bulletin starts with it selected (the first three, in
+  OCA order, until you change it), and its name can be edited. On a day with no
+  Liturgy the commemorations are listed on their own. Edits survive Refresh OCA data;
+  **Reset to OCA** undoes them.
+- Feast labels come from the bold line on OCA's daily readings page. When that line
+  and the Lives page name the same commemoration differently ("Memorial Soul
+  Saturday" versus "Memorial Saturday of Saint Demetrius"), the Lives name is used.
+- Each event has a time, title, kind, sub-lines (each can be bold, as a sub-heading),
+  and **show in bulletins** to hide it without deleting it. A Liturgy's **list saints**
+  and **list readings** decide whether it shows its selected saints and readings when
+  it appears in an earlier Sunday's bulletin. A
+  Saturday Vespers carries the confession or catechism line and the rotation control:
+  normal, skip this week, or skip and push forward. Push moves the rotation anchor a
+  week, so the shift sticks for every later Saturday.
+
+**Bulletin** is the email for one Sunday.
+
+1. **Date.** Any date. If it is not in the OCA cache, a button fetches it.
+2. **Commemorations.** The day's list in the calendar's order, each linked to its OCA
+   Lives page, with the calendar's selections checked (the first three by default) and
+   the rest ready to tick. Check, rename, and reorder what appears under this Sunday's
+   Liturgy. The first checked item names the file unless you type one.
+3. **Schedule.** Seeded from the calendar's visible events, from the Monday of this
+   week through six weeks ahead, so events earlier in the week appear above Saturday
+   Vespers. This week and next Sunday, great feasts, and anything you added by hand
+   start checked. Each row's sub-lines come in the order arranged on the calendar and
+   can be moved here too; new ones go at the end, below Readings. This Sunday's
+   commemorations are section 2's, live: reorder either place and the other follows.
+   Its readings line offers the day's other lectionary pairs. **+ Add date**
+   adds a row for any date, earlier or later.
+4. **News.** Optional; omitted when empty.
+5. **Write-ups & hymns.** Tick a commemoration to include its OCA Lives text (two
+   paragraphs by default) with a **read more** link. Tick its troparion or kontakion
+   to add it verbatim with its tone and podoben. Hymns can also be pasted by hand.
+6. **Icons.** One image per selected commemoration. Choose the OCA large icon, search
+   Wikimedia Commons (medium and large only, shortest side 400px or more, with size
+   and license shown), paste any image URL, or open a Google Images search in the
+   browser and paste the image address from there. The chosen image renders under the
+   commemoration's name.
+
+The output panel shows the email as Markdown or HTML. **Copy for Realm** puts rich
+HTML and plain Markdown on the clipboard together. **Save final** stores a final copy
+and, with the box ticked, writes the `.md` to the vault folder. If the vault already
+has that file it asks before replacing it.
+
+## Saving
+
+- A draft saves itself a second after each change. Opening a date with nothing saved
+  writes nothing until the first edit.
+- **Saved bulletins** (top right) lists every bulletin with its status. Open one to
+  keep editing; delete removes its draft, finals, and icon files from the app (a file
+  already in the vault stays).
+- A final keeps every version: each **Save final** appends one.
+- The calendar is one-way. Editing an event changes the default for new bulletins and
+  never touches a saved draft or final. In a draft, **Reseed from calendar** rebuilds
+  the schedule from the calendar, keeping rows you added by hand.
+
+## Images in the email
+
+The email's `<img>` points at the image where it is hosted (oca.org or Wikimedia
+Commons), sized to fit 300 by 400 pixels. If Realm drops images on paste,
+**Download** on the icon card saves the copy this app kept, for uploading in Realm's
+editor. Commons images carry their license and credit on the card; check the license
+before using an image that is not public domain or CC0.
 
 ## Data
 
-Liturgical data comes from the [orthocal.info](https://orthocal.info) API, Slavic
-tradition on the Gregorian calendar, which is the OCA's Revised Julian reckoning:
+Everything lives in `data/`, which git ignores:
 
-- `GET /api/slavic/gregorian/{year}/{month}/` for the calendar grid and upcoming dates
-- `GET /api/slavic/gregorian/{year}/{month}/{day}/` for the selected day
-
-Fields used:
-
-| Field | Used for |
+| Path | Holds |
 |---|---|
-| `titles[0]` | the "Nth Sunday after Pentecost" descriptor and the week description |
-| `summary_title` | descriptor for a weekday feast |
-| `tone` | the tone on the liturgy line (omitted when 0, as on feasts of the Lord) |
-| `abbreviated_reading_indices` + `readings` | the Epistle and Gospel for the liturgy |
-| `feasts` / `saints` | the commemoration candidates |
-| `stories` | the saint write-ups, paired to commemorations positionally with a title-overlap check |
-| `feast_level` / `feast_level_description` | feast badge, calendar dots, which upcoming dates to offer |
+| `data/calendar/YYYY-MM-DD.json` | OCA cache: title, tone, week description, feasts, commemorations, readings, lectionary pairs |
+| `data/saints/<OCA id>.json` | Lives paragraphs, troparia and kontakia, icon URLs, by OCA numeric ID |
+| `data/overrides/YYYY-MM-DD.json` | The calendar's edits to that day's feasts and commemorations |
+| `data/events.json` | Parish events, the rotation anchor, and deleted standing services |
+| `data/bulletins/YYYY-MM-DD.json` | One bulletin: editor state and every final |
+| `data/bulletins/YYYY-MM-DD/images/` | The icon files chosen for that bulletin |
 
-`abbreviated_reading_indices` was backtested against every archived 2026 bulletin
-that carries a Readings line and matched the parish's own choice 9 times out of 9,
-including 7/19 where a saint's readings competed with the resurrectional pair.
-
-Scripture references are converted from orthocal's `15.1-11` style to the house
-`15:1-11` style.
-
-### Hymns
-
-Hymns are pasted in by hand, under whichever commemoration they belong to in Section 6.
-Any commemoration can carry any number of hymns, each with its own label line. There is
-also a standalone pair at the bottom of Section 6 for a hymn tied to no commemoration,
-which renders last and persists across date changes.
-
-Paste a hymn exactly as published, one block with " / " between its lines. Each slash
-becomes a soft line break (`<br>` in HTML, a two-space break in Markdown) and the slash
-itself is dropped. A newline typed in the box is a hard break and starts a new paragraph
-in the blockquote. The footer troparion uses the same soft breaks.
-
-Automatic hymnography was investigated and rejected. livesofthesaintscalendar.com has
-an API with a `hymnography` endpoint, but measured against this parish's own 2026
-bulletins it returned any saint at all on only 7 of 22 dates, and on those 7 the saint
-was almost never the one the bulletin was about (asking for 2026-08-09, Herman of
-Alaska, yields Apostle Matthias). Its whole database is 139 saints, none of which carry
-an `iconUrl`, and Herman of Alaska himself has empty hymnography fields. Not worth
-wiring.
-
-### What this does not include
-
-Per-saint OCA hyperlinks. The OCA numeric IDs live only on oca.org, which blocks
-cross-origin browser requests.
-
-Automatic hymn lookup and saint icons, for the reasons above.
-
-The saint write-ups are orthocal's text, not the OCA Lives of the Saints text.
-They are shorter and occasionally differ on detail (dates of birth, for example).
-This was a deliberate choice.
+Copying `data/` to another machine moves everything.
 
 ## Configuration
 
-Standing content lives in the `PARISH` object at the top of the `<script>` block:
-church name, troparion, clergy contact, address, service times, and
-`confCatAnchor`.
+`config.json` holds the standing content and settings:
 
-`hoursNote` and `confCatNote` are the two standing footnotes under the schedule. Both
-always render, the Hours note above the catechism note.
+- `parish`: church name, troparion, clergy contact, address, service times, the two
+  footnotes, and `confCatAnchor` (a Saturday known to be Catechism). The anchor is
+  copied into `data/events.json` the first time the calendar is used, and from then
+  on the copy there is the one that counts; push moves it.
+- `vaultDir`: where **Save final** writes the `.md`.
+- `calendar`: how many days back and ahead **Refresh OCA data** covers.
+- `feastPatterns` and `feastExclude`: which OCA feasts count as great feasts for the
+  generator. The patronal feast of St. Andrew is in the list.
+- `port` and `host`.
 
-`confCatAnchor` is a Saturday known to be **catechism**. The confession/catechism
-alternation for every other Saturday is derived from it. If you use "skip and push
-forward" and want the shift to stick for later weeks, move `confCatAnchor` forward
-by 7 days.
+Restart the server after editing it.
 
-## Output
+## OCA sourcing
 
-One model, two independent renderers, so the two views cannot drift:
+| Page | Used for |
+|---|---|
+| `oca.org/saints/lives/YYYY/MM/DD` | Commemorations in order, with numeric IDs, Lives and troparia links, small icons |
+| `oca.org/readings/daily/YYYY/MM/DD` | Positional title ("12th SUNDAY AFTER PENTECOST"), tone, bold feasts |
+| `oca.org/readings/monthly/YYYY/MM` | Epistle and Gospel pairs with their labels |
+| A Lives page | Verbatim paragraphs and the large icon |
+| A troparia page | Troparion and kontakion, with tone and podoben |
 
-- **Markdown** for the Obsidian vault file. The suggested filename is shown above
-  the output with its own copy button.
+The Liturgy readings are the last unlabeled lectionary pair on a Sunday (the
+resurrectional pair), and the feast's labeled pair on a weekday great feast. This is
+the skill's "last pair" rule, made exact by the lectionary's label column.
 
-The output has no front matter and no title heading: it is the email body, starting at
-News (or Schedule when there is no news). The week and title commemoration appear only
-in the filename line.
-- **HTML** for anything that takes markup.
+oca.org refuses bursts of requests (HTTP 429). The app fetches one page at a time, a
+quarter second apart, and backs off when refused. If a refresh reports failed days,
+run it again a minute later.
 
-"Copy for Realm" puts rich HTML and plain Markdown on the clipboard together, so
-Realm's editor receives formatting while a plain-text target still gets something
-sensible.
+If oca.org changes its page layout, `npm test` against the saved pages in
+`test/fixtures/oca/` still passes, but a refresh will return empty days. Save a fresh
+copy of the changed page over its fixture and the failing test names the parser to fix.
 
-House style is enforced by the templates rather than by anyone remembering it:
-no em dashes in generated text, no bold on schedule sub-bullets, tab-indented
-nesting, blockquote poetry in the footer.
+## Tests
 
-## Panel layout
+```bash
+cd /Users/daniel/Code/parish-bulletin-builder && npm test
+```
 
-The two decisions the panels separate:
+## Running on a web server later
 
-- **Section 2 (Commemorations)** chooses what appears in the schedule and which
-  commemoration names the title. Selection, ordering, and name editing only.
-- **Section 6 (Write-ups & hymns)** chooses what appears in the body. It is
-  deliberately independent: a write-up can be included for a commemoration left off
-  the schedule, and a scheduled commemoration needs no write-up. Every commemoration
-  has a write-up checkbox; one orthocal has no story for opens a box to paste text into,
-  with blank lines separating paragraphs.
-
-Renaming or reordering in Section 2 is reflected in Sections 4 and 6 immediately.
-
-## The Commemorations section
-
-The body section is headed simply "Commemorations" and every entry is treated alike:
-each commemoration that has a write-up or a hymn gets its own bold name line, with its
-hymns and paragraphs beneath it. No commemoration owns the section, so nothing can end
-up reading as though it belonged to a different saint. Select nothing in Section 6 and
-the whole section is omitted.
-
-The commemoration named in Section 2 drives only the title and the filename.
-
-## Schedule
-
-Section 4 is the whole schedule. It seeds itself with this bulletin's Great Vespers and
-Divine Liturgy, then Great Vespers, Sundays, and vigil-rank and greater feasts for the
-next six weeks, and gets out of the way. Every row's service time, description, and
-sub-points are editable, rows can be removed (unchecking this week's Vespers is how to
-pause it), and `+ Add date` enters one by hand with its own date picker.
-
-Three kinds of line stay linked to their source instead of being copies:
-
-- The commemorations under this bulletin's Liturgy are Section 2's entries. Renaming one
-  in the row renames it everywhere; removing one unchecks it in Section 2.
-- The Readings line keeps its OCA link; only the reference text is editable.
-- The confession/catechism line under each Great Vespers is set by the Section 3 select.
-  Changing the select rewrites it on every calendar-derived Vespers row: "skip" clears
-  this week's only, "push" clears this week's and shifts later weeks by one.
-
-Changing the bulletin date rebuilds the derived rows and discards edits to them.
-Rows you added by hand are kept, including when orthocal is unreachable.
-
-A row with no service time renders italic and unbolded rather than bold. It is on the
-list because the day matters, not because there is a service, and the styling keeps
-anyone from reading it as one. Filling in a time makes the line bold.
-
-## Editing after the fact
-
-The app produces a starting point, not a final draft. Commemoration names,
-the week description, and the title commemoration (which names the file) are all editable
-in place, because orthocal's names carry their own casing and year suffixes
-("Hieromartyr Irenaeus, bishop of Lyons (202)") and the parish does not always
-use the calendar's own naming for a week.
+The server binds to 127.0.0.1 and has no login, which is right for one Mac. Before
+putting it anywhere else, put it behind the host's authentication, serve it over
+HTTPS, and set `host` in `config.json`. Writes are already limited to same-origin JSON
+requests, and pasted image URLs cannot reach private network addresses.
+`BULLETIN_DATA_DIR`, `BULLETIN_VAULT_DIR`, `PORT`, and `HOST` override the config for a
+deployment. The vault export only makes sense on a machine that has the vault.

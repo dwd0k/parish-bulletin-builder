@@ -1,0 +1,47 @@
+{
+  "port": 8731,
+  "host": "127.0.0.1",
+  "vaultDir": "/Users/daniel/Library/Mobile Documents/iCloud~md~obsidian/Documents/dd/St. Andrew's",
+  "calendar": { "backDays": 7, "aheadDays": 56 },
+  "parish": {
+    "name": "Saint Andrew the First-Called Orthodox Church",
+    "troparion": [
+      { "text": "O Andrew, as the First-called of the Apostles", "cont": false },
+      { "text": "and brother of their Leader,", "cont": true },
+      { "text": "entreat the Master of all to grant peace to the world", "cont": false },
+      { "text": "and to our souls great mercy.", "cont": true }
+    ],
+    "priest": "Fr. Niko Birbilis",
+    "email": "fr.nikob@gmail.com",
+    "phone": "(813) 553-1740",
+    "address": "4633 Glissade Drive, New Port Richey, FL 34652",
+    "website": "saintandreworthodox.com",
+    "websiteUrl": "https://saintandreworthodox.com",
+    "vespersTime": "4pm",
+    "liturgyTime": "10am",
+    "confCatAnchor": "2026-08-22",
+    "hoursNote": "The Third and Sixth Hours begin 20 minutes before the Divine Liturgy on Sundays.",
+    "confCatNote": "Catechism and confession alternate every other Saturday after Vespers."
+  },
+  "feastPatterns": [
+    "Nativity of .*(Theotokos|Mother of God|Most Holy Lady)",
+    "(Exaltation|Elevation) of the .*Cross",
+    "Entry .*into the Temple",
+    "Nativity .*(of our Lord|of Christ|Jesus Christ)",
+    "Circumcision",
+    "Theophany",
+    "Meeting of (our )?Lord",
+    "Annunciation",
+    "Lazarus Saturday",
+    "Great and Holy (Thursday|Friday|Saturday)",
+    "Ascension of (our )?Lord",
+    "Transfiguration",
+    "Dormition",
+    "Nativity of .*(Forerunner|Baptist)",
+    "Apostles Peter and Paul",
+    "Beheading of .*(Forerunner|Baptist)",
+    "Protection of .*(Theotokos|Mother of God|Most Holy Lady)",
+    "Apostle Andrew the First-Called"
+  ],
+  "feastExclude": "Forefeast|Afterfeast|Leavetaking|Apodosis|Icon of the Mother of God"
+}

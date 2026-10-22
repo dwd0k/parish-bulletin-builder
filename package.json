@@ -1,0 +1,12 @@
+{
+  "name": "parish-bulletin-builder",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Weekly email bulletin builder for Saint Andrew the First-Called Orthodox Church",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

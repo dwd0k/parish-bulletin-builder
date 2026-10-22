@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulletin Builder - St. Andrew Orthodox Church</title>
+<style>
+/* ===================================================================
+   STYLES
+   =================================================================== */
+:root{
+  --bg:#f6f5f2; --panel:#fff; --ink:#23201c; --muted:#6d675f;
+  --line:#ddd8d0; --accent:#7b1113; --accent-soft:#f3e4e4;
+  --ok:#2c6e49; --gold:#b8860b; --radius:8px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+header.app{
+  background:var(--accent); color:#fff; padding:10px 20px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap; position:sticky; top:0; z-index:30;
+}
+header.app h1{margin:0; font-size:17px; font-weight:600; letter-spacing:.01em}
+header.app .tabs{display:inline-flex; gap:4px}
+header.app .tabs button{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.35); padding:4px 12px}
+header.app .tabs button.on{background:#fff; color:var(--accent); font-weight:600}
+header.app .spacer{flex:1}
+header.app .save{font-size:13px; opacity:.9}
+header.app .save.err{color:#ffd6d6; font-weight:600; opacity:1}
+header.app .hbtn{background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5)}
+header.app .hbtn:hover{background:rgba(255,255,255,.12)}
+
+.wrap{max-width:1400px; margin:0 auto; padding:18px; display:grid; grid-template-columns:minmax(380px,1fr) minmax(420px,1.1fr); gap:18px; align-items:start}
+@media (max-width:1000px){ .wrap{grid-template-columns:1fr} }
+
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:16px}
+.panel > h2{
+  margin:0; padding:11px 14px; font-size:13px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.panel .body{padding:14px}
+/* The column stretches to the row's height so the output panel has room to stick. */
+.right{align-self:stretch}
+.right .panel{position:sticky; top:66px}
+
+label.f{display:block; font-size:12px; font-weight:600; color:var(--muted); margin:0 0 4px}
+input[type=text],input[type=date],input[type=url],input[type=number],textarea,select{
+  width:100%; font:inherit; color:inherit; background:#fff;
+  border:1px solid var(--line); border-radius:6px; padding:7px 9px;
+}
+textarea{resize:vertical; min-height:70px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft); border-color:var(--accent)}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row > *{flex:1 1 0; min-width:120px}
+.field{margin-bottom:12px}
+.hint{font-size:12px; color:var(--muted); margin-top:4px}
+.banner{border:1px solid #e7cf9a; background:#fdf6e6; border-radius:6px; padding:8px 10px; font-size:13px; margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+
+button{
+  font:inherit; cursor:pointer; background:#fff; color:var(--ink);
+  border:1px solid var(--line); border-radius:6px; padding:6px 11px;
+}
+button:hover{background:#faf8f5; border-color:#c4bdb2}
+button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+button.primary:hover{background:#8f1517}
+button.mini{padding:2px 7px; font-size:12px; line-height:1.4}
+button.link{border:0; background:none; padding:0; color:var(--accent); text-decoration:underline; font-size:inherit}
+button[disabled]{opacity:.45; cursor:not-allowed}
+
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.seg button{border:0; border-radius:0; padding:5px 12px; font-size:13px; background:#fff}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent); color:#fff; font-weight:600}
+
+/* ---- commemoration rows ---- */
+.clist{display:flex; flex-direction:column; gap:6px}
+.crow{border:1px solid var(--line); border-radius:6px; background:#fdfcfa; padding:8px 9px}
+.crow.dragover{border-color:var(--accent); background:var(--accent-soft)}
+.crow.off{opacity:.55}
+.crow .top{display:flex; align-items:flex-start; gap:8px}
+.crow .grip{cursor:grab; color:#b6afa4; font-size:14px; line-height:1.2; user-select:none; padding-top:2px}
+.crow .nm{flex:1; font-size:14px; display:flex; align-items:center; gap:2px; flex-wrap:wrap}
+.crow .nmin{border:1px solid transparent; background:transparent; padding:2px 4px; font-size:14px; flex:1 1 180px; min-width:120px}
+.crow .nmin:hover{border-color:var(--line); background:#fff}
+.crow .nmin:focus{border-color:var(--accent); background:#fff}
+.crow .xsm{width:22px; height:28px; object-fit:cover; border-radius:3px; flex:0 0 auto}
+.crow .ext{font-size:12px; text-decoration:none; padding:0 3px}
+.badge{
+  display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; padding:1px 5px; border-radius:3px; margin-left:6px; vertical-align:1px;
+}
+.badge.feast{background:var(--accent-soft); color:var(--accent)}
+.badge.prin{background:#e6efe8; color:var(--ok)}
+.badge.gen{background:#eef0f4; color:#4a5568}
+.badge.final{background:#e6efe8; color:var(--ok)}
+.badge.draft{background:#f4efe6; color:#7a5b16}
+.crow .arrows{display:flex; flex-direction:column; gap:2px}
+.crow .arrows button{padding:0 5px; font-size:10px; line-height:14px}
+.crow .story{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); font-size:12px; color:var(--muted)}
+.crow .story textarea{width:100%; min-height:70px; font-size:12.5px; padding:5px 6px; margin-top:5px}
+.crow .story .prev{margin-top:5px; color:var(--ink); font-size:12.5px; max-height:64px; overflow:hidden}
+.crow .hymns{margin-top:7px; padding-top:7px; border-top:1px dashed var(--line)}
+.crow .ocah{display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px; margin-bottom:6px; color:var(--muted)}
+.crow .ocah label{display:inline-flex; gap:5px; align-items:center; color:var(--ink)}
+.crow .hymn{display:flex; flex-direction:column; gap:4px; margin-bottom:8px}
+.crow .hymn .hrow{display:flex; align-items:center; gap:6px}
+.crow .hymn .hrow input{flex:1; padding:3px 6px; font-size:12.5px}
+.crow .hymn textarea{min-height:58px; font-size:12.5px; padding:5px 6px}
+.crow .addhymn{color:var(--muted)}
+
+/* ---- schedule ---- */
+.ulist{display:flex; flex-direction:column; gap:6px; max-height:560px; overflow:auto}
+.urow{display:flex; align-items:flex-start; gap:8px; font-size:13.5px; padding:8px; border:1px solid var(--line); border-radius:6px; background:#fdfcfa}
+.urow.off{opacity:.55}
+.urow.own{border-color:#d9b7b7}
+.urow .meta{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px}
+.urow .uhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.urow .fx{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--accent)}
+.urow .udate{flex:0 0 138px; padding:2px 6px; font-size:12px}
+.urow .utime{flex:0 0 76px; padding:2px 6px; font-size:12px}
+.urow .utext{width:100%; padding:3px 6px; font-size:13px}
+.usub{display:flex; align-items:center; gap:6px; padding-left:14px}
+.usub .dash{color:#b6afa4; font-size:11px}
+.usub .ulab{font-size:12px; color:var(--muted); white-space:nowrap}
+.usub input[type=text]{flex:1; padding:2px 6px; font-size:12.5px}
+.usub select{flex:0 1 220px; padding:2px 4px; font-size:12px}
+.usub .hd{font-size:11px; color:var(--muted); display:inline-flex; gap:3px; align-items:center; white-space:nowrap}
+.usub .ro{flex:1; font-size:12.5px; color:var(--ink)}
+.urow .toggles{display:flex; gap:12px; padding-left:14px; font-size:12px; color:var(--muted)}
+.urow .toggles label{display:inline-flex; gap:4px; align-items:center}
+.addsub{align-self:flex-start; margin-left:14px; color:var(--muted)}
+
+/* ---- news ---- */
+.news-item{border:1px solid var(--line); border-radius:6px; padding:10px; margin-bottom:10px; background:#fdfcfa}
+.toolbar{display:flex; gap:4px; margin:6px 0}
+.toolbar button{padding:2px 9px; font-size:13px; font-weight:600; min-width:30px}
+.editor{min-height:70px; border:1px solid var(--line); border-radius:6px; padding:8px 9px; background:#fff; font-size:14px}
+.editor:focus{outline:2px solid var(--accent-soft); border-color:var(--accent)}
+.editor ul{margin:.3em 0; padding-left:1.4em}
+.editor:empty:before{content:attr(data-ph); color:#b6afa4}
+
+/* ---- icons ---- */
+.icard{border:1px solid var(--line); border-radius:6px; background:#fdfcfa; padding:10px; margin-bottom:10px}
+.icard h3{margin:0 0 8px; font-size:14px}
+.icard .pick{display:flex; gap:10px; align-items:flex-start; margin-bottom:8px}
+.icard .pick img{max-width:90px; max-height:120px; border-radius:4px; border:1px solid var(--line); background:#fff}
+.icard .pick .pm{font-size:12.5px; color:var(--muted); display:flex; flex-direction:column; gap:4px}
+.icard .srch{display:flex; gap:6px; margin:6px 0}
+.icard .srch input{flex:1; padding:4px 7px; font-size:13px}
+.thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:6px}
+.thumb{border:1px solid var(--line); border-radius:5px; background:#fff; padding:4px; cursor:pointer; text-align:center; font-size:10.5px; color:var(--muted); line-height:1.3}
+.thumb:hover{border-color:var(--accent)}
+.thumb.sel{border-color:var(--ok); box-shadow:0 0 0 2px #cfe6d7}
+.thumb img{width:100%; height:110px; object-fit:contain; display:block; margin-bottom:3px; background:#f6f5f2}
+.thumb .src{font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.04em}
+
+/* ---- output ---- */
+.outhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:11px 14px; border-bottom:1px solid var(--line)}
+.out{padding:16px 18px; max-height:calc(100vh - 290px); overflow:auto}
+pre.code{margin:0; white-space:pre-wrap; word-break:break-word; font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; color:#332f2a}
+.preview{font-size:14.5px}
+.preview h2{font-size:16px; margin:1.2em 0 .4em; padding-bottom:3px; border-bottom:1px solid var(--line)}
+.preview ul{margin:.35em 0; padding-left:1.5em}
+.preview ul ul{margin:.15em 0}
+.preview li{margin:.15em 0}
+.preview blockquote{margin:.6em 0; padding:.1em 0 .1em 12px; border-left:3px solid var(--accent-soft); color:#463f38; font-style:italic}
+.preview blockquote p{margin:.8em 0}
+.preview .div{text-align:center; color:var(--muted); letter-spacing:.4em; margin:1.6em 0 1em}
+.preview .fine{font-size:13px; color:var(--muted)}
+.preview em.note{display:block; margin:.8em 0; color:var(--muted)}
+.preview img{max-width:100%; height:auto}
+.fname{display:flex; gap:8px; align-items:center; font:12.5px/1.4 ui-monospace,Menlo,monospace; background:#f6f5f2; border:1px solid var(--line); border-radius:6px; padding:7px 9px}
+.fname code{flex:1; word-break:break-all}
+.finalbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:13px}
+.finalbar label{display:inline-flex; gap:5px; align-items:center; color:var(--muted)}
+.status{font-size:12.5px; color:var(--muted); min-height:16px; text-transform:none; letter-spacing:0; font-weight:400}
+.status.err{color:var(--accent); font-weight:600}
+.toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#23201c; color:#fff; padding:9px 16px; border-radius:20px; font-size:13.5px; opacity:0; pointer-events:none; transition:opacity .18s; z-index:99; max-width:90vw}
+.toast.on{opacity:1}
+.spin{display:inline-block; width:11px; height:11px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp .7s linear infinite; vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---- calendar tab ---- */
+.calwrap{max-width:1500px; margin:0 auto; padding:18px}
+.calbar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.calbar strong{font-size:18px; min-width:170px; text-align:center}
+.calbar .spacer{flex:1}
+.calmain{display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,420px); gap:14px; align-items:start}
+@media (max-width:940px){ .calmain{grid-template-columns:1fr} }
+.mgrid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px}
+.mgrid .dh{font-size:11px; font-weight:700; color:var(--muted); text-align:center; text-transform:uppercase; letter-spacing:.06em; padding:2px 0}
+.mc{min-height:104px; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 6px; cursor:pointer; overflow:hidden; display:flex; flex-direction:column; gap:2px}
+.mc:hover{border-color:#c4bdb2}
+.mc.out{background:#faf9f7; color:#aaa39a}
+.mc.sun{background:#fdf8f8}
+.mc.sel{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+.mc.today .mc-n{background:var(--accent); color:#fff; border-radius:10px; padding:0 6px}
+.mc.nocache{background-image:repeating-linear-gradient(45deg,transparent 0 6px,#f3f1ed 6px 8px)}
+.mc-h{display:flex; align-items:baseline; gap:5px}
+.mc-n{font-size:12.5px; font-weight:700}
+.mc-w{font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mc-f{font-size:10.5px; color:var(--accent); line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.mc-f.great{font-weight:700}
+.mc-e{font-size:11px; line-height:1.3; background:#f1ede6; border-radius:3px; padding:1px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mc-e.k-liturgy{background:#f3e4e4}
+.mc-e.k-vespers{background:#ece8f3}
+.mc-e.hid{background:none; color:#aaa39a; text-decoration:line-through}
+.daypanel{position:sticky; top:66px; max-height:calc(100vh - 86px); overflow:auto}
+.daypanel h3{margin:0 0 4px; font-size:16px}
+.daypanel .sec{margin-top:14px}
+.daypanel .sec > .lbl{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center}
+.daypanel ol{margin:0; padding-left:1.3em; font-size:13px}
+.daypanel ol li{margin:.15em 0}
+.evcard{border:1px solid var(--line); border-radius:6px; padding:8px; margin-bottom:8px; background:#fdfcfa}
+.evcard.focus{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+.mc-e{cursor:pointer}
+.mc-e:hover{outline:1px solid var(--accent)}
+.drow{display:flex; align-items:center; gap:5px; margin-bottom:4px}
+.drow input[type=text]{flex:1; padding:3px 6px; font-size:13px}
+.drow .mini{padding:0 6px}
+.drow .cm{flex:1; min-width:0; font-size:13px}
+.drow input.cm{padding:3px 6px}
+.items{margin-top:4px}
+.it-c{background:#fbf6f6; border-radius:4px; padding:1px 2px}
+.it-r{background:#f4f2ee; border-radius:4px; padding:3px 2px}
+.savebar{display:flex; align-items:center; gap:6px; position:sticky; top:-14px; background:#fff; padding:6px 0; margin-top:-6px; z-index:3; border-bottom:1px solid var(--line)}
+.savebar h3{margin:0}
+.usub .mvs{display:inline-flex; gap:1px}
+.usub .mvs .mini{padding:0 4px; font-size:9px; line-height:14px}
+.ext{font-size:12px; text-decoration:none; padding:0 3px}
+.evcard.hid{opacity:.6}
+.evcard .er{display:flex; gap:6px; align-items:center; margin-bottom:5px; flex-wrap:wrap}
+.evcard .er input[type=text]{padding:3px 6px; font-size:13px}
+.evcard .er select{width:auto; padding:3px 5px; font-size:12.5px}
+.evcard .chk{font-size:12px; color:var(--muted); display:inline-flex; gap:4px; align-items:center}
+
+/* ---- drawer ---- */
+.drawer{position:fixed; top:0; right:0; bottom:0; width:min(460px,100vw); background:#fff; border-left:1px solid var(--line); box-shadow:-10px 0 30px rgba(0,0,0,.12); z-index:40; display:flex; flex-direction:column}
+.drawer .dh{display:flex; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line)}
+.drawer .dh h2{margin:0; font-size:15px; flex:1}
+.drawer .dl{overflow:auto; padding:10px 14px}
+.bitem{border:1px solid var(--line); border-radius:6px; padding:9px 10px; margin-bottom:8px; background:#fdfcfa}
+.bitem.cur{border-color:var(--accent)}
+.bitem .bt{display:flex; gap:8px; align-items:center}
+.bitem .bt strong{flex:1}
+.bitem .bs{font-size:12.5px; color:var(--muted); margin-top:3px}
+.bitem .bf{font-size:12px; color:var(--muted); margin-top:4px}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>Weekly Bulletin Builder</h1>
+  <nav class="tabs">
+    <button type="button" data-tab="bulletin" class="on">Bulletin</button>
+    <button type="button" data-tab="calendar">Calendar</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="save" id="saveStatus"></span>
+  <button type="button" class="hbtn" id="drawerBtn">Saved bulletins</button>
+</header>
+
+<!-- ======================= BULLETIN TAB ======================= -->
+<div class="wrap" id="tab-bulletin">
+  <div class="left">
+
+    <div class="panel">
+      <h2>1 &middot; Date <span id="dayStatus" class="status"></span></h2>
+      <div class="body">
+        <div class="row" style="align-items:flex-end">
+          <div style="flex:2 1 180px">
+            <label class="f" for="dateIn">Bulletin date</label>
+            <input type="date" id="dateIn">
+          </div>
+          <div style="flex:0 0 auto"><button id="sunBtn" type="button">Next Sunday</button></div>
+        </div>
+        <div id="cacheBanner" class="banner" hidden></div>
+        <div class="field" style="margin-top:12px">
+          <label class="f" for="weekIn">Week description (filename)</label>
+          <input type="text" id="weekIn" placeholder="12th Week after Pentecost">
+          <div class="hint">From the OCA calendar. Edit freely, e.g. &ldquo;Palm Sunday &amp; Holy Week&rdquo;.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2 &middot; Commemorations</h2>
+      <div class="body">
+        <div id="clist" class="clist"></div>
+        <div class="hint" style="margin-top:8px">
+          OCA order. Check what appears under this Sunday's Liturgy in the schedule. Drag or use the
+          arrows to reorder. The first checked item names the file. Write-ups and hymns are section 5,
+          icons section 6.
+        </div>
+        <div class="field" style="margin-top:12px; margin-bottom:0">
+          <label class="f" for="prinIn">Commemoration for the filename</label>
+          <input type="text" id="prinIn" placeholder="Hieromartyr Irenaeus, Bishop of Lyons">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>
+        <span>3 &middot; Schedule <span class="status" id="upStatus"></span></span>
+        <span>
+          <button class="mini" id="reseedUp" type="button" title="Rebuild from the Calendar tab, keeping dates added by hand">Reseed from calendar</button>
+          <button class="mini" id="addUp" type="button">+ Add date</button>
+        </span>
+      </h2>
+      <div class="body">
+        <div id="ulist" class="ulist"></div>
+        <div class="hint" style="margin-top:8px">
+          Seeded from the Calendar tab: this week's events from Monday on, then six weeks ahead.
+          Edits here stay in this bulletin and never change the calendar. The commemorations under
+          this Sunday's Liturgy are section 2's. Any Liturgy can list its saints and readings.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4 &middot; News <button class="mini" id="addNews" type="button">+ Add item</button></h2>
+      <div class="body">
+        <div id="newsList"></div>
+        <div class="hint" id="newsEmpty">Optional. With no items the News section is omitted entirely.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>5 &middot; Write-ups &amp; hymns <span class="status" id="saintStatus"></span></h2>
+      <div class="body">
+        <div id="wlist" class="clist"></div>
+        <div class="hint" style="margin-top:8px">
+          Independent of the schedule: a write-up can be included for a commemoration left off the
+          schedule. Write-ups and the troparion and kontakion are verbatim from oca.org.
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label class="f" for="hymnLabel">Additional hymn, not tied to a commemoration</label>
+          <input type="text" id="hymnLabel" placeholder="Resurrectional Troparion - Tone 3">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <textarea id="hymnText" placeholder="Paste as one block, with / between lines. Renders last."></textarea>
+          <div class="hint">A / becomes a line break within the verse; Enter starts a new paragraph.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>6 &middot; Icons</h2>
+      <div class="body">
+        <div id="ilist"></div>
+        <div class="hint">
+          One image per commemoration, shown under its name in the Commemorations section. The email
+          links to the image where it is hosted; Download saves a copy for uploading in Realm by hand.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="right">
+    <div class="panel">
+      <div class="outhead">
+        <div class="seg" id="fmtSeg">
+          <button type="button" data-fmt="md" class="on">Markdown</button>
+          <button type="button" data-fmt="html">HTML</button>
+        </div>
+        <div class="seg" id="viewSeg">
+          <button type="button" data-view="formatted" class="on">Formatted</button>
+          <button type="button" data-view="code">Code</button>
+        </div>
+        <span style="flex:1"></span>
+        <button type="button" class="primary" id="copyRich">Copy for Realm</button>
+        <button type="button" id="copySrc">Copy source</button>
+      </div>
+      <div style="padding:10px 14px 0">
+        <div class="fname">
+          <code id="fnameOut">&mdash;</code>
+          <button class="mini" type="button" id="copyName">Copy</button>
+        </div>
+        <div class="finalbar">
+          <button type="button" class="primary" id="saveFinal">Save final</button>
+          <label><input type="checkbox" id="toVault" checked> also write the .md to the vault</label>
+          <span class="status" id="finalStatus"></span>
+        </div>
+        <div class="hint" id="viewHint" style="margin:6px 0 0"></div>
+      </div>
+      <div class="out" id="out"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= CALENDAR TAB ======================= -->
+<div class="calwrap" id="tab-calendar" hidden>
+  <div class="calbar">
+    <button type="button" data-cnav="-1">&larr;</button>
+    <strong id="calTitle"></strong>
+    <button type="button" data-cnav="1">&rarr;</button>
+    <button type="button" id="calToday">Today</button>
+    <span class="spacer"></span>
+    <span class="status" id="refreshStatus"></span>
+    <button type="button" id="fetchMonth" hidden>Fetch this month from OCA</button>
+    <button type="button" id="refreshBtn" title="Fetch the next eight weeks from oca.org">Refresh OCA data</button>
+    <button type="button" id="genBtn" class="primary" title="Add Saturday Vespers, Sunday Liturgy and great feasts for this month">Generate services</button>
+  </div>
+  <div class="calmain">
+    <div>
+      <div id="calGrid" class="mgrid"></div>
+      <div class="hint" style="margin-top:8px">
+        Events here are the defaults for every new bulletin's schedule. Changing them does not touch
+        bulletins already saved; use Reseed from calendar in a draft to pick changes up.
+        Generate never recreates a standing service you deleted and never overwrites one you edited.
+        Hatched days are not in the OCA cache yet.
+      </div>
+    </div>
+    <div class="panel daypanel"><div class="body" id="dayPanel"></div></div>
+  </div>
+</div>
+
+<!-- ======================= DRAWER ======================= -->
+<div class="drawer" id="drawer" hidden>
+  <div class="dh">
+    <h2>Saved bulletins</h2>
+    <button type="button" class="mini" id="drawerClose">Close</button>
+  </div>
+  <div class="dl" id="drawerList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="richStage" style="position:fixed; left:-9999px; top:0; width:700px" aria-hidden="true"></div>
+
+<script>
+"use strict";
+/* ===================================================================
+   CONFIG  -- standing content lives in config.json, served by the app
+   =================================================================== */
+let PARISH = null;
+let CONFIG = null;
+
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['January','February','March','April','May','June','July','August',
+             'September','October','November','December'];
+
+/* ===================================================================
+   STATE  -- `state` is the bulletin, saved whole as the draft.
+             `ui` is everything else and is never saved.
+   =================================================================== */
+function blankState(){
+  return {
+    version: 2,
+    date: null,            // 'YYYY-MM-DD'
+    weekDesc: '',
+    principal: '',
+    principalEdited: false,
+    // [{key, id, name, lifeUrl, troparUrl, iconXsm, isFeast, included,
+    //   saintLoaded, story:[paras], useStory, paraCount, pasted, iconLg,
+    //   ocaHymns:[{kind,tone,podoben,text}], hymns:[{label,text,src,ocaIdx}],
+    //   image:{url,file,width,height,source,license,credit,pageUrl}|null}]
+    commems: [],
+    // [{y,m,d, eventId, manual, kind, time, text, cc,
+    //   subs: sub-lines in display order, each one of
+    //     {text, heading}                     typed by hand
+    //     {type:'commem', key}                this Sunday's: section 2's entry, live
+    //     {type:'commem', text, url, selected} a later Sunday's, fixed
+    //     {type:'readings'}                   where the Readings line goes
+    //   readings:{text,url}|null, readingOptions:[{text,label}], linkCommems,
+    //   showCommems, showReadings, great, included}]
+    upcoming: [],
+    news: [], newsSeq: 0,
+    hymnLabel: '', hymnText: ''
+  };
+}
+let state = blankState();
+const ui = {
+  tab: 'bulletin', fmt: 'md', view: 'formatted',
+  dirty: false, saving: false, saveAgain: false, saveTimer: null,
+  exists: false, status: 'draft', finals: 0,
+  calDays: new Map(), commons: {}, cached: true, openSeq: 0,
+  cal: { y: 0, m: 0, sel: null, days: new Map(), events: [], settings: {}, range: null },
+  refreshing: false
+};
+
+/* ===================================================================
+   DATE HELPERS  -- integer y/m/d, never Date string parsing
+   =================================================================== */
+function mkDate(y,m,d){ return new Date(y, m-1, d, 12, 0, 0); }   // noon avoids DST edges
+function toObj(dt){ return {y:dt.getFullYear(), m:dt.getMonth()+1, d:dt.getDate()}; }
+function addDays(o,n){ const dt = mkDate(o.y,o.m,o.d); dt.setDate(dt.getDate()+n); return toObj(dt); }
+function dow(o){ return mkDate(o.y,o.m,o.d).getDay(); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function iso(o){ return o.y + '-' + pad(o.m) + '-' + pad(o.d); }
+function fromIso(s){ const [y,m,d] = s.split('-').map(Number); return {y,m,d}; }
+function isoAdd(s,n){ return iso(addDays(fromIso(s), n)); }
+function longDate(o){ return DOW[dow(o)] + ', ' + MON[o.m-1] + ' ' + o.d + ', ' + o.y; }
+function shortDate(o){ return DOW[dow(o)] + ' ' + o.m + '/' + o.d; }
+function todayIso(){ return iso(toObj(new Date())); }
+function nextSunday(){
+  const o = toObj(new Date());
+  const w = dow(o);
+  return iso(w === 0 ? o : addDays(o, 7 - w));
+}
+
+/* ===================================================================
+   SERVER
+   =================================================================== */
+async function api(method, url, body){
+  const opt = { method, headers: {} };
+  if (body !== undefined){
+    opt.headers['Content-Type'] = 'application/json';
+    opt.body = JSON.stringify(body);
+  }
+  const r = await fetch(url, opt);
+  let j = null;
+  try { j = await r.json(); } catch(e) { /* empty body */ }
+  if (!r.ok){
+    const e = new Error((j && j.error) || ('HTTP ' + r.status));
+    e.status = r.status; e.data = j;
+    throw e;
+  }
+  return j;
+}
+const qs = o => new URLSearchParams(o).toString();
+
+/** POST /api/calendar/refresh streams one JSON line per page fetched. */
+async function refreshOca(from, to, onLine){
+  const r = await fetch('/api/calendar/refresh', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({from, to})
+  });
+  if (!r.ok || !r.body) throw new Error('refresh failed: HTTP ' + r.status);
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', result = null;
+  for (;;){
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0){
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      if (msg.error && msg.done === undefined) throw new Error(msg.error);
+      if (msg.result) result = msg.result;
+      else onLine(msg);
+    }
+  }
+  return result;
+}
+function progressText(msg, t0){
+  const secs = (Date.now() - t0) / 1000;
+  const rate = msg.done / Math.max(secs, 0.1);
+  const left = Math.max(0, Math.round((msg.total - msg.done) / Math.max(rate, 0.01)));
+  return `${msg.done} of ${msg.total} fetched, about ${left}s left`;
+}
+
+/* ===================================================================
+   DERIVATIONS
+   =================================================================== */
+function normName(s){ return String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function nameOverlap(a, b){
+  const want = new Set(normName(a).split(' ').filter(w => w.length > 3));
+  const have = new Set(normName(b).split(' ').filter(w => w.length > 3));
+  if (!want.size) return 0;
+  let hit = 0; want.forEach(w => { if (have.has(w)) hit++; });
+  return hit / want.size;
+}
+
+/** Commemoration rows from a cached OCA day, in OCA's order. */
+function buildCommems(day){
+  const feasts = day.feasts || [];
+  return (day.commems || []).map((c, i) => ({
+    key: 'oca-' + c.id, id: c.id, name: c.name, lifeUrl: c.lifeUrl, troparUrl: c.troparUrl,
+    iconXsm: c.iconXsm || '',
+    isFeast: feasts.some(f => nameOverlap(f, c.name) >= 0.5 || nameOverlap(c.name, f) >= 0.5),
+    // The calendar decides the default: the first three, unless changed there.
+    included: c.selected !== undefined ? !!c.selected : i < 3,
+    saintLoaded: false, story: [], useStory: false, paraCount: 2, pasted: '', iconLg: '',
+    ocaHymns: [], hymns: [], image: null
+  }));
+}
+
+function hymnLabel(h){
+  return `${h.kind}${h.tone ? ' - Tone ' + h.tone : ''}${h.podoben ? ' (Podoben: ' + h.podoben + ')' : ''}`;
+}
+
+/** Schedule line: "Saturday 8/22, 4pm: Great Vespers". */
+function upcomingLine(u){
+  const when = shortDate(u) + (u.time.trim() ? ', ' + u.time.trim() : '');
+  return u.text.trim() ? `${when}: ${u.text.trim()}` : when;
+}
+function timeMinutes(t){
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m?\.?\s*$/i.exec(String(t || ''));
+  if (!m) return null;
+  let h = Number(m[1]) % 12;
+  if (m[3].toLowerCase() === 'p') h += 12;
+  return h * 60 + Number(m[2] || 0);
+}
+function sortUpcoming(){
+  state.upcoming.sort((a, b) => {
+    const da = iso(a), db = iso(b);
+    if (da !== db) return da < db ? -1 : 1;
+    const ta = timeMinutes(a.time), tb = timeMinutes(b.time);
+    if (ta == null && tb == null) return (a.manual ? 1 : 0) - (b.manual ? 1 : 0);
+    if (ta == null) return 1;
+    if (tb == null) return -1;
+    return ta - tb;
+  });
+}
+
+/** A Liturgy's sub-lines in display order: the day's commemorations, the
+ *  Readings line and lines typed by hand, in whatever order was arranged.
+ *  Unarranged, the commemorations come first, then Readings, then the rest;
+ *  a commemoration the arrangement does not mention joins the others. */
+function liturgyItems(subs, dayCommems){
+  const ids = (dayCommems || []).map(c => String(c.id));
+  const items = (subs || []).filter(s => s.type !== 'commem' || ids.includes(String(s.id)))
+    .map(s => s.type === 'commem' ? { type: 'commem', id: String(s.id) } : s.type === 'readings' ? { type: 'readings' } : { ...s });
+  if (!items.some(s => s.type)){
+    return [...ids.map(id => ({ type: 'commem', id })), { type: 'readings' }, ...items];
+  }
+  const have = new Set(items.filter(s => s.type === 'commem').map(s => s.id));
+  let last = -1;
+  items.forEach((s, i) => { if (s.type === 'commem') last = i; });
+  const missing = ids.filter(id => !have.has(id)).map(id => ({ type: 'commem', id }));
+  items.splice(last + 1, 0, ...missing);
+  last += missing.length;
+  if (!items.some(s => s.type === 'readings')) items.splice(last + 1, 0, { type: 'readings' });
+  return items;
+}
+/** Is a row's sub-line shown? (Unchecked commemorations and hidden readings keep their place.) */
+function itemVisible(u, s){
+  if (s.type === 'commem'){
+    if (s.key){ const c = state.commems.find(x => x.key === s.key); return !!(c && c.included); }
+    return !!(u.showCommems && s.selected);
+  }
+  if (s.type === 'readings') return !!(u.showReadings && u.readings);
+  return true;
+}
+/** Section 2's order follows the commemorations' order in this Sunday's row... */
+function commemOrderFromRow(u){
+  const rank = new Map(u.subs.filter(s => s.type === 'commem' && s.key).map((s, i) => [s.key, i]));
+  state.commems.sort((a, b) => (rank.has(a.key) ? rank.get(a.key) : 1e9) - (rank.has(b.key) ? rank.get(b.key) : 1e9));
+}
+/** ...and the row follows Section 2: its commemoration slots stay put, refilled in Section 2's order. */
+function syncRowSlots(){
+  state.upcoming.filter(u => u.linkCommems).forEach(u => {
+    const slots = [];
+    u.subs.forEach((s, i) => { if (s.type === 'commem' && s.key) slots.push(i); });
+    const present = new Set(slots.map(i => u.subs[i].key));
+    const order = state.commems.map(c => c.key).filter(k => present.has(k));
+    slots.forEach((i, j) => { u.subs[i] = { type: 'commem', key: order[j] }; });
+  });
+}
+
+/** One calendar event, as a schedule row for the bulletin dated `bdate`. */
+function eventRow(e, bdate){
+  const o = fromIso(e.date);
+  const cal = ui.calDays.get(e.date);
+  const own = e.kind === 'liturgy' && e.date === bdate;
+  const cached = !!(cal && cal.cached);
+  const opts = cached ? (cal.lectionary || []).map(r => ({
+    text: r.refs.join('; '), label: r.label || 'Liturgy'
+  })) : [];
+  const byId = new Map(cached ? cal.commems.map(c => [String(c.id), c]) : []);
+  let subs;
+  if (e.kind === 'liturgy' && cached){
+    subs = liturgyItems(e.subs, cal.commems).map(s => {
+      if (s.type === 'commem'){
+        const c = byId.get(s.id);
+        // This Sunday's are section 2's own entries; a later Sunday's are fixed names.
+        return own ? { type: 'commem', key: 'oca-' + s.id }
+                   : { type: 'commem', text: c.name, url: c.lifeUrl, selected: !!c.selected };
+      }
+      return s.type === 'readings' ? { type: 'readings' } : { text: s.text, heading: !!s.heading };
+    });
+  } else {
+    subs = (e.subs || []).filter(s => !s.type).map(s => ({ text: s.text, heading: !!s.heading }));
+  }
+  return {
+    y:o.y, m:o.m, d:o.d, eventId: e.id, manual: false, kind: e.kind,
+    time: e.time || '', text: e.title || '',
+    subs,
+    cc: e.kind === 'vespers' ? (e.cc || '') : '',
+    readings: cached && cal.liturgy ? { text: cal.liturgy.text, url: cal.readingsUrl } : null,
+    readingOptions: opts,
+    linkCommems: own,
+    showCommems: own || !!e.showCommems,
+    showReadings: own || !!e.showReadings,
+    great: !!(cal && cal.greatFeasts && cal.greatFeasts.length),
+    // This week and next Sunday are on by default, as is anything added by hand or a great feast.
+    included: e.date <= isoAdd(bdate, 7) || !e.generated || (e.kind === 'other' && e.generated)
+  };
+}
+
+/* ===================================================================
+   MODEL  -- one plain object, both renderers read from it
+   =================================================================== */
+function buildModel(){
+  if (!state.date) return null;
+  const included = state.commems.filter(c => c.included);
+  const principal = state.principal.trim() || (included[0] ? included[0].name : '');
+  const weekDesc = state.weekDesc.trim();
+
+  const schedule = state.upcoming.filter(u => u.included).map(u => {
+    const subs = [];
+    if (u.kind === 'vespers' && u.cc.trim()) subs.push({ text: u.cc.trim() });
+    // Sub-lines in the order arranged. This Sunday's commemorations are section 2's, live.
+    u.subs.forEach(s => {
+      if (!itemVisible(u, s)) return;
+      if (s.type === 'commem'){
+        const c = s.key ? state.commems.find(x => x.key === s.key) : null;
+        const name = c ? c.name.trim() : s.text;
+        if (name) subs.push({ text: name, url: (c ? c.lifeUrl : s.url) || '' });
+      } else if (s.type === 'readings'){
+        if (u.readings.text.trim()) subs.push({ readings: { text: u.readings.text.trim(), url: u.readings.url } });
+      } else if (s.text.trim()) subs.push({ text: s.text.trim(), heading: !!s.heading });
+    });
+    return {
+      line: upcomingLine(u),
+      // A row with no time is there for information, not as a service.
+      timed: !!u.time.trim(),
+      subs
+    };
+  });
+
+  // Body content is chosen in sections 5 and 6, independent of the schedule.
+  const entries = state.commems.map(c => {
+    const fromOca = c.useStory && c.story.length > 0;
+    return {
+      name: c.name,
+      image: c.image ? imageBox(c.image, c.name) : null,
+      hymns: c.hymns
+        .map(h => ({ label: h.label.trim(), stanzas: hymnStanzas(h.text) }))
+        .filter(h => h.stanzas.length),
+      paras: !c.useStory ? []
+        : fromOca ? c.story.slice(0, Math.max(1, c.paraCount))
+        : pastedParas(c.pasted),
+      readMore: fromOca && c.lifeUrl ? c.lifeUrl : ''
+    };
+  }).filter(e => e.image || e.hymns.length || e.paras.length);
+
+  const extraStanzas = hymnStanzas(state.hymnText);
+  const extraHymns = extraStanzas.length ? [{ label: state.hymnLabel.trim(), stanzas: extraStanzas }] : [];
+
+  return {
+    date: fromIso(state.date), weekDesc, principal,
+    news: state.news.filter(n => n.title.trim() || stripHtml(n.html).trim()),
+    schedule,
+    notes: [PARISH.hoursNote, PARISH.confCatNote],
+    entries, extraHymns,
+    hasBody: entries.length > 0 || extraHymns.length > 0
+  };
+}
+/** Fit an image into a 300 x 400 box for the email, never enlarging it. */
+function imageBox(img, alt){
+  const w = img.width || 300, h = img.height || 400;
+  const k = Math.min(300 / w, 400 / h, 1);
+  return { url: img.url, alt, w: Math.round(w * k), h: Math.round(h * k) };
+}
+function stripHtml(h){ const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent || ''; }
+function hymnStanzas(text){
+  return String(text || '').split('\n')
+    .map(st => st.split('/').map(l => l.trim()).filter(Boolean))
+    .filter(st => st.length);
+}
+function pastedParas(text){
+  return String(text || '').split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+}
+function mdQuote(stanzas){
+  const out = [];
+  stanzas.forEach((st, i) => {
+    if (i) out.push('>');
+    st.forEach((l, j) => out.push('> ' + l + (j < st.length - 1 ? '  ' : '')));
+  });
+  return out;
+}
+function htmlQuote(stanzas, raw){
+  return '<blockquote>' +
+    stanzas.map(st => '<p>' + st.map(l => raw ? l : esc(l)).join('<br>') + '</p>').join('') +
+    '</blockquote>';
+}
+const mdText = s => String(s).replace(/([\[\]])/g, '\\$1');
+
+/* ===================================================================
+   RENDERER: MARKDOWN
+   =================================================================== */
+function toMarkdown(M){
+  const L = [];
+  if (M.news.length){
+    L.push('## News'); L.push('');
+    M.news.forEach(n => {
+      if (n.title.trim()){ L.push('**' + n.title.trim() + '**'); L.push(''); }
+      const body = htmlToMd(n.html);
+      if (body) L.push(body);
+      L.push('');
+    });
+  }
+
+  L.push('## Schedule'); L.push('');
+  M.schedule.forEach(r => {
+    const mark = r.timed ? '**' : '*';
+    L.push('- ' + mark + r.line + mark);
+    r.subs.forEach(s => {
+      if (s.readings){ L.push('\t- Readings: [' + s.readings.text + '](' + s.readings.url + ')'); return; }
+      let t = s.url ? `[${mdText(s.text)}](${s.url})` : s.text;
+      if (s.heading) t = '**' + t + '**';
+      L.push('\t- ' + t);
+    });
+  });
+  L.push('');
+  M.notes.forEach(n => { L.push('*' + n + '*'); L.push(''); });
+
+  if (M.hasBody){
+    L.push('## Commemorations'); L.push('');
+    const hymnOut = h => {
+      mdQuote(h.stanzas).forEach(l => L.push(l));
+      L.push('');
+      if (h.label){ L.push('- **' + h.label + '**'); L.push(''); }
+    };
+    M.entries.forEach(en => {
+      L.push('**' + en.name + '**'); L.push('');
+      if (en.image){ L.push(`![${mdText(en.image.alt)}](${en.image.url})`); L.push(''); }
+      en.hymns.forEach(hymnOut);
+      en.paras.forEach(p => { L.push(p); L.push(''); });
+      if (en.readMore){ L.push('[**read more**](' + en.readMore + ')'); L.push(''); }
+    });
+    M.extraHymns.forEach(hymnOut);
+  }
+
+  L.push('+ + +'); L.push('');
+  L.push('**' + PARISH.name + '**');
+  mdQuote([PARISH.troparion.map(t => (t.cont ? '    ' : '') + t.text)]).forEach(l => L.push(l));
+  L.push('');
+  L.push(`${PARISH.priest} · [${PARISH.email}](mailto:${PARISH.email}) · ${PARISH.phone}`);
+  L.push(PARISH.address);
+  L.push(`**[${PARISH.website}](${PARISH.websiteUrl})**`);
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+
+/* ===================================================================
+   RENDERER: HTML  (same model, independent output)
+   =================================================================== */
+function toHtml(M){
+  const e = esc;
+  const H = [];
+  if (M.news.length){
+    H.push('<h2>News</h2>');
+    M.news.forEach(n => {
+      if (n.title.trim()) H.push('<p><strong>' + e(n.title.trim()) + '</strong></p>');
+      if (stripHtml(n.html).trim()) H.push('<div>' + sanitize(n.html) + '</div>');
+    });
+  }
+
+  H.push('<h2>Schedule</h2><ul>');
+  M.schedule.forEach(r => {
+    const tag = r.timed ? 'strong' : 'em';
+    H.push('<li><' + tag + '>' + e(r.line) + '</' + tag + '>');
+    const subs = r.subs.map(s => {
+      if (s.readings) return '<li>Readings: <a href="' + e(s.readings.url) + '">' + e(s.readings.text) + '</a></li>';
+      let t = s.url ? '<a href="' + e(s.url) + '">' + e(s.text) + '</a>' : e(s.text);
+      if (s.heading) t = '<strong>' + t + '</strong>';
+      return '<li>' + t + '</li>';
+    });
+    if (subs.length) H.push('<ul>' + subs.join('') + '</ul>');
+    H.push('</li>');
+  });
+  H.push('</ul>');
+  M.notes.forEach(n => H.push('<em class="note">' + e(n) + '</em>'));
+
+  if (M.hasBody){
+    H.push('<h2>Commemorations</h2>');
+    const hymnOut = h => {
+      H.push(htmlQuote(h.stanzas));
+      if (h.label) H.push('<p><strong>' + e(h.label) + '</strong></p>');
+    };
+    M.entries.forEach(en => {
+      H.push('<p><strong>' + e(en.name) + '</strong></p>');
+      if (en.image){
+        H.push(`<p><img src="${e(en.image.url)}" alt="${e(en.image.alt)}" width="${en.image.w}" height="${en.image.h}" style="max-width:100%; height:auto"></p>`);
+      }
+      en.hymns.forEach(hymnOut);
+      en.paras.forEach(p => H.push('<p>' + e(p) + '</p>'));
+      if (en.readMore) H.push('<p><a href="' + e(en.readMore) + '"><strong>read more</strong></a></p>');
+    });
+    M.extraHymns.forEach(hymnOut);
+  }
+
+  H.push('<div class="div">+ + +</div>');
+  H.push('<p><strong>' + e(PARISH.name) + '</strong></p>');
+  H.push(htmlQuote([PARISH.troparion.map(t => (t.cont ? '&nbsp;&nbsp;&nbsp;&nbsp;' : '') + e(t.text))], true));
+  H.push('<p class="fine">' + e(PARISH.priest) +
+    ' &middot; <a href="mailto:' + e(PARISH.email) + '">' + e(PARISH.email) + '</a>' +
+    ' &middot; ' + e(PARISH.phone) + '<br>' + e(PARISH.address) + '<br>' +
+    '<strong><a href="' + e(PARISH.websiteUrl) + '">' + e(PARISH.website) + '</a></strong></p>');
+  return H.join('\n');
+}
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function sanitize(html){
+  const d = document.createElement('div');
+  d.innerHTML = html || '';
+  const ok = new Set(['B','STRONG','I','EM','U','UL','OL','LI','BR','DIV','P','A','SPAN']);
+  Array.from(d.querySelectorAll('*')).forEach(el => {
+    if (!ok.has(el.tagName)){ el.replaceWith(...el.childNodes); return; }
+    Array.from(el.attributes).forEach(a => {
+      if (!(el.tagName === 'A' && a.name === 'href')) el.removeAttribute(a.name);
+    });
+  });
+  return d.innerHTML;
+}
+
+/* ===================================================================
+   NEWS: contentEditable HTML -> Markdown
+   =================================================================== */
+function htmlToMd(html){
+  const root = document.createElement('div');
+  root.innerHTML = sanitize(html || '');
+  const out = [];
+  const inline = node => {
+    let s = '';
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3){ s += n.nodeValue; return; }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'br'){ s += '\n'; return; }
+      if (tag === 'ul' || tag === 'ol') return;
+      const inner = inline(n);
+      if (!inner.trim()){ s += inner; return; }
+      if (tag === 'b' || tag === 'strong') s += '**' + inner + '**';
+      else if (tag === 'i' || tag === 'em') s += '_' + inner + '_';
+      else if (tag === 'u') s += '<u>' + inner + '</u>';
+      else if (tag === 'a') s += '[' + inner + '](' + (n.getAttribute('href') || '') + ')';
+      else s += inner;
+    });
+    return s;
+  };
+  const listOut = (listEl, depth) => {
+    const ordered = listEl.tagName.toLowerCase() === 'ol';
+    let n = 0;
+    Array.from(listEl.children).forEach(li => {
+      if (li.tagName.toLowerCase() !== 'li') return;
+      n++;
+      const clone = li.cloneNode(true);
+      Array.from(clone.querySelectorAll('ul,ol')).forEach(x => x.remove());
+      const txt = inline(clone).trim();
+      if (txt) out.push('\t'.repeat(depth) + (ordered ? n + '.' : '-') + ' ' + txt);
+      Array.from(li.children).forEach(c => {
+        const t = c.tagName.toLowerCase();
+        if (t === 'ul' || t === 'ol') listOut(c, depth + 1);
+      });
+    });
+  };
+  const block = node => {
+    node.childNodes.forEach(n => {
+      if (n.nodeType === 3){ const t = n.nodeValue.trim(); if (t) out.push(t); return; }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'ul' || tag === 'ol'){ listOut(n, 0); return; }
+      if (tag === 'div' || tag === 'p'){
+        const s = inline(n).trim();
+        if (s) out.push(s);
+        Array.from(n.children).forEach(c => {
+          const t = c.tagName.toLowerCase();
+          if (t === 'ul' || t === 'ol') listOut(c, 0);
+        });
+        return;
+      }
+      const s = inline(n).trim();
+      if (s) out.push(s);
+    });
+  };
+  block(root);
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ===================================================================
+   SAVING  -- drafts autosave a second after the last change
+   =================================================================== */
+function setSave(text, bad){
+  const el = document.getElementById('saveStatus');
+  el.textContent = text;
+  el.className = 'save' + (bad ? ' err' : '');
+}
+function savedLabel(){
+  const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return (ui.status === 'final' ? `Final (${ui.finals}) · ` : 'Draft · ') + 'saved ' + t;
+}
+/** Every user edit goes through here: re-render the output and schedule a save. */
+function changed(){
+  renderOut();
+  if (!state.date) return;
+  ui.dirty = true;
+  setSave('Unsaved changes');
+  clearTimeout(ui.saveTimer);
+  ui.saveTimer = setTimeout(saveDraft, 1000);
+}
+async function saveDraft(){
+  clearTimeout(ui.saveTimer);
+  if (!ui.dirty || !state.date) return;
+  if (ui.saving){ ui.saveAgain = true; return; }
+  ui.saving = true; ui.dirty = false;
+  const date = state.date, snapshot = JSON.parse(JSON.stringify(state));
+  setSave('Saving…');
+  try{
+    await api('PUT', `/api/bulletins/${date}`, { state: snapshot });
+    ui.exists = true;
+    if (date === state.date) setSave(savedLabel());
+  }catch(e){
+    ui.dirty = true;
+    setSave('Save failed: ' + e.message, true);
+  }finally{
+    ui.saving = false;
+    if (ui.saveAgain){ ui.saveAgain = false; if (ui.dirty) saveDraft(); }
+  }
+}
+window.addEventListener('beforeunload', e => {
+  if (ui.cal.draft && ui.cal.draft.dirty){ e.preventDefault(); e.returnValue = ''; }
+});
+window.addEventListener('pagehide', () => {
+  if (!ui.dirty || !state.date) return;
+  fetch(`/api/bulletins/${state.date}`, {
+    method: 'PUT', keepalive: true, headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ state })
+  });
+});
+
+async function saveFinal(overwrite){
+  if (!state.date) return;
+  await saveDraft();
+  const M = buildModel();
+  const st = document.getElementById('finalStatus');
+  const toVault = document.getElementById('toVault').checked;
+  st.textContent = 'Saving…'; st.className = 'status';
+  try{
+    const r = await api('POST', `/api/bulletins/${state.date}/final`, {
+      md: toMarkdown(M), html: toHtml(M), filename: fileName(M), state,
+      exportToVault: toVault, overwrite: !!overwrite
+    });
+    ui.exists = true; ui.status = 'final'; ui.finals = r.finals;
+    st.textContent = r.vaultPath ? 'Saved and written to the vault.' : 'Saved.';
+    setSave(savedLabel());
+    toast(r.vaultPath ? 'Final saved. ' + r.filename + ' is in the vault.' : 'Final saved.');
+  }catch(e){
+    if (e.status === 409){
+      st.textContent = '';
+      if (confirm(`The vault already has this file:\n\n${e.data.vaultPath}\n\nReplace it with this version?`)) return saveFinal(true);
+      st.textContent = 'Not saved: the vault file was left as it was.';
+      return;
+    }
+    st.textContent = 'Save failed: ' + e.message; st.className = 'status err';
+  }
+}
+function fileName(M){
+  return `${iso(M.date)} - ${M.weekDesc}${M.principal ? ' (' + M.principal + ')' : ''}.md`;
+}
+
+/* ===================================================================
+   OPENING A BULLETIN
+   =================================================================== */
+/** Fill in fields a draft saved by an older version may lack. */
+function normalize(s){
+  const n = Object.assign(blankState(), s || {});
+  n.commems = (n.commems || []).map(c => Object.assign({
+    key: 'oca-' + (c.id || Math.random().toString(36).slice(2)), id: '', lifeUrl: '', troparUrl: '', iconXsm: '',
+    isFeast: false, included: true, saintLoaded: false, story: [], useStory: false, paraCount: 2,
+    pasted: '', iconLg: '', ocaHymns: [], hymns: [], image: null
+  }, c));
+  n.upcoming = (n.upcoming || []).map(u => Object.assign({
+    eventId: null, manual: false, kind: '', time: '', text: '', subs: [], cc: '', readings: null,
+    readingOptions: [], linkCommems: false, showCommems: false, showReadings: false,
+    great: false, included: true
+  }, u, { subs: (u.subs || []).map(s => typeof s === 'string' ? { text: s, heading: false } : s) }));
+  n.upcoming.forEach(u => {
+    if (!u.subs.some(s => s.type)){
+      // Older drafts kept commemorations, sub-lines and readings apart, in that order.
+      const items = [];
+      if (u.linkCommems) n.commems.forEach(c => items.push({ type: 'commem', key: c.key }));
+      else (u.commemLinks || []).forEach(c => items.push({ type: 'commem', text: c.text, url: c.url, selected: true }));
+      items.push(...u.subs);
+      if (u.readings) items.push({ type: 'readings' });
+      u.subs = items;
+    } else if (u.linkCommems){
+      const keys = new Set(u.subs.filter(s => s.type === 'commem').map(s => s.key));
+      n.commems.filter(c => !keys.has(c.key)).forEach(c => u.subs.push({ type: 'commem', key: c.key }));
+    }
+  });
+  return n;
+}
+
+async function loadCalWindow(date){
+  const days = await api('GET', '/api/calendar?' + qs({ from: isoAdd(date, -7), to: isoAdd(date, 42) }));
+  ui.calDays = new Map(days.map(d => [d.date, d]));
+  return ui.calDays.get(date);
+}
+
+async function openBulletin(date){
+  if (!date) return;
+  await saveDraft();
+  const seq = ++ui.openSeq;
+  state = blankState();
+  state.date = date;
+  ui.commons = {}; ui.exists = false; ui.status = 'draft'; ui.finals = 0; ui.dirty = false;
+  document.getElementById('dateIn').value = date;
+  document.getElementById('finalStatus').textContent = '';
+  const st = document.getElementById('dayStatus');
+  st.innerHTML = 'loading <span class="spin"></span>'; st.className = 'status';
+  renderAll();
+
+  let saved = null;
+  try { saved = await api('GET', `/api/bulletins/${date}`); }
+  catch(e){ if (e.status !== 404){ st.textContent = 'Could not load: ' + e.message; st.className = 'status err'; return; } }
+  if (seq !== ui.openSeq) return;
+
+  if (saved){
+    state = normalize(saved.state);
+    state.date = date;
+    ui.exists = true; ui.status = saved.status; ui.finals = (saved.finals || []).length;
+    setSave(ui.status === 'final' ? `Final (${ui.finals}) · saved` : 'Draft · saved');
+    try { await loadCalWindow(date); } catch(e) { /* the saved state stands on its own */ }
+    if (seq !== ui.openSeq) return;
+    st.textContent = '';
+    renderAll();
+    renderBanner();
+    loadSaints(seq);
+    return;
+  }
+  await seedNew(date, seq);
+}
+
+/** A date with no saved bulletin: commemorations from the OCA cache, the
+ *  schedule from the calendar. Nothing is written until the first edit. */
+async function seedNew(date, seq){
+  const st = document.getElementById('dayStatus');
+  setSave('New, not saved yet');
+  let day = null;
+  try { day = await loadCalWindow(date); }
+  catch(e){ st.textContent = 'server unreachable'; st.className = 'status err'; return; }
+  if (seq !== ui.openSeq) return;
+
+  ui.cached = !!(day && day.cached);
+  if (ui.cached){
+    state.commems = buildCommems(day);
+    state.weekDesc = day.weekDesc || '';
+    st.textContent = (day.greatFeasts || [])[0] || '';
+  } else {
+    st.textContent = 'not in the OCA cache';
+  }
+  syncPrincipal();
+  document.getElementById('weekIn').value = state.weekDesc;
+  await seedSchedule(date, seq, false);
+  if (seq !== ui.openSeq) return;
+  renderAll();
+  renderBanner();
+  loadSaints(seq);
+}
+
+/** Rows from the calendar's visible events for this bulletin's window. */
+async function seedSchedule(date, seq, keepManual){
+  const stUp = document.getElementById('upStatus');
+  stUp.innerHTML = '<span class="spin"></span>';
+  const from = isoAdd(date, -6), to = isoAdd(date, 42);
+  try{
+    await api('POST', '/api/events/generate', { from, to });
+    const { events } = await api('GET', '/api/events?' + qs({ from, to }));
+    if (seq !== ui.openSeq) return;
+    const kept = keepManual ? state.upcoming.filter(u => u.manual) : [];
+    state.upcoming = events.filter(e => e.visible).map(e => eventRow(e, date)).concat(kept);
+    sortUpcoming();
+    stUp.textContent = '';
+  }catch(e){
+    stUp.textContent = 'calendar unavailable'; stUp.className = 'status err';
+  }
+}
+
+/** Lives text, hymns and the large icon for each commemoration, once. */
+async function loadSaints(seq){
+  const todo = state.commems.filter(c => !c.saintLoaded && c.id && c.lifeUrl);
+  const st = document.getElementById('saintStatus');
+  let n = 0;
+  for (const c of todo){
+    if (seq !== ui.openSeq) return;
+    st.innerHTML = `loading OCA texts ${++n} of ${todo.length} <span class="spin"></span>`;
+    try{
+      const s = await api('GET', `/api/saints/${c.id}?` + qs({ lifeUrl: c.lifeUrl, troparUrl: c.troparUrl || '' }));
+      if (seq !== ui.openSeq) return;
+      c.story = s.paras || [];
+      c.paraCount = Math.min(2, c.story.length) || 1;
+      c.ocaHymns = s.hymns || [];
+      c.iconLg = s.iconLg || '';
+      c.saintLoaded = true;
+    }catch(e){
+      c.saintError = e.message;
+    }
+    renderWriteups(); renderIcons();
+  }
+  if (seq === ui.openSeq) st.textContent = '';
+}
+
+function renderBanner(){
+  const b = document.getElementById('cacheBanner');
+  if (ui.cached || ui.exists){ b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = `<span>This date is not in the OCA cache, so there are no commemorations yet.</span>
+    <button type="button" class="mini primary" id="bannerFetch">Fetch it from oca.org</button>
+    <span class="status" id="bannerStatus"></span>`;
+  document.getElementById('bannerFetch').onclick = async () => {
+    const date = state.date, t0 = Date.now();
+    const bs = document.getElementById('bannerStatus');
+    try{
+      await refreshOca(isoAdd(date, -7), isoAdd(date, 42), msg => { bs.textContent = progressText(msg, t0); });
+      openBulletin(date);
+    }catch(e){ bs.textContent = e.message; bs.className = 'status err'; }
+  };
+}
+
+/* ===================================================================
+   UI: COMMEMORATIONS (section 2)
+   =================================================================== */
+let dragIdx = null;
+function renderCommems(){
+  const host = document.getElementById('clist');
+  if (!state.commems.length){
+    host.innerHTML = '<div class="hint">No commemorations for this date.</div>';
+    return;
+  }
+  const firstIncluded = state.commems.findIndex(c => c.included);
+  host.innerHTML = state.commems.map((c, i) => `
+      <div class="crow ${c.included ? '' : 'off'}" draggable="true" data-i="${i}">
+        <div class="top">
+          <span class="grip" title="Drag to reorder">&#9776;</span>
+          <input type="checkbox" data-inc="${i}" ${c.included ? 'checked' : ''}>
+          ${c.iconXsm ? `<img class="xsm" src="${esc(c.iconXsm)}" alt="">` : ''}
+          <span class="nm">
+            <input type="text" class="nmin" data-name="${i}" value="${esc(c.name)}">
+            ${c.isFeast ? '<span class="badge feast">feast</span>' : ''}
+            ${i === firstIncluded ? '<span class="badge prin">principal</span>' : ''}
+          </span>
+          ${c.lifeUrl ? `<a class="ext" href="${esc(c.lifeUrl)}" target="_blank" rel="noopener" title="Open on oca.org">&#8599;</a>` : ''}
+          <span class="arrows">
+            <button class="mini" data-up="${i}" type="button" ${i===0?'disabled':''}>&#9650;</button>
+            <button class="mini" data-dn="${i}" type="button" ${i===state.commems.length-1?'disabled':''}>&#9660;</button>
+          </span>
+        </div>
+      </div>`).join('');
+
+  host.querySelectorAll('[data-inc]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.inc].included = el.checked;
+    syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderIcons(); changed();
+  });
+  // No re-render on input here, or the field loses focus mid-word.
+  host.querySelectorAll('[data-name]').forEach(el => el.oninput = () => {
+    const i = +el.dataset.name;
+    state.commems[i].name = el.value;
+    document.querySelectorAll(`[data-wname="${i}"]`).forEach(x => x.textContent = el.value);
+    const row = document.querySelector(`#ulist [data-cname="${i}"]`);
+    if (row) row.value = el.value;
+    syncPrincipal(); changed();
+  });
+  host.querySelectorAll('[data-up]').forEach(el => el.onclick = () => move(+el.dataset.up, -1));
+  host.querySelectorAll('[data-dn]').forEach(el => el.onclick = () => move(+el.dataset.dn, 1));
+  host.querySelectorAll('.crow').forEach(row => {
+    row.ondragstart = e => { dragIdx = +row.dataset.i; e.dataTransfer.effectAllowed = 'move'; };
+    row.ondragover  = e => { e.preventDefault(); row.classList.add('dragover'); };
+    row.ondragleave = () => row.classList.remove('dragover');
+    row.ondrop      = e => {
+      e.preventDefault(); row.classList.remove('dragover');
+      const to = +row.dataset.i;
+      if (dragIdx === null || dragIdx === to) return;
+      const [item] = state.commems.splice(dragIdx, 1);
+      state.commems.splice(to, 0, item);
+      dragIdx = null;
+      syncRowSlots();
+      syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderIcons(); changed();
+    };
+  });
+}
+function move(i, delta){
+  const j = i + delta;
+  if (j < 0 || j >= state.commems.length) return;
+  const t = state.commems[i]; state.commems[i] = state.commems[j]; state.commems[j] = t;
+  syncRowSlots();
+  syncPrincipal(); renderCommems(); renderWriteups(); renderUpcoming(); renderIcons(); changed();
+}
+/** The filename commemoration tracks the first checked item unless hand-edited. */
+function syncPrincipal(){
+  if (!state.principalEdited){
+    const first = state.commems.find(c => c.included);
+    state.principal = first ? first.name : '';
+  }
+  document.getElementById('prinIn').value = state.principal;
+}
+
+/* ===================================================================
+   UI: WRITE-UPS AND HYMNS (section 5)
+   =================================================================== */
+function renderWriteups(){
+  const host = document.getElementById('wlist');
+  if (!state.commems.length){
+    host.innerHTML = '<div class="hint">No commemorations for this date.</div>';
+    return;
+  }
+  host.innerHTML = state.commems.map((c, i) => {
+    const active = c.useStory || c.hymns.length > 0;
+    const info = !c.saintLoaded
+      ? (c.saintError ? 'OCA text unavailable' : c.lifeUrl ? 'loading…' : 'no OCA page')
+      : c.story.length
+        ? (c.useStory
+            ? `paragraphs <input type="number" min="1" max="${c.story.length}" value="${c.paraCount}"
+                 data-para="${i}" style="width:56px; padding:2px 5px"> of ${c.story.length}`
+            : `${c.story.length} paragraph${c.story.length > 1 ? 's' : ''}`)
+        : (c.useStory ? 'pasted write-up' : 'no OCA write-up');
+    const ocah = c.ocaHymns.length ? `<div class="ocah">From OCA:
+        ${c.ocaHymns.map((h, k) => `<label><input type="checkbox" data-ocah="${i}.${k}"
+          ${c.hymns.some(x => x.src === 'oca' && x.ocaIdx === k) ? 'checked' : ''}>${esc(h.kind)}${h.tone ? ' - Tone ' + h.tone : ''}</label>`).join('')}
+      </div>` : '';
+    return `
+      <div class="crow ${active ? '' : 'off'}">
+        <div class="top">
+          <input type="checkbox" data-story="${i}" ${c.useStory ? 'checked' : ''} title="Include a write-up">
+          <span class="nm"><span data-wname="${i}">${esc(c.name)}</span></span>
+          <span style="font-size:12px; color:var(--muted)">${info}</span>
+        </div>
+        ${!c.useStory ? ''
+          : c.story.length ? `<div class="story"><div class="prev">${esc(c.story.slice(0, Math.max(1, c.paraCount)).join(' '))}</div></div>`
+          : `<div class="story"><textarea data-paste="${i}" placeholder="Paste a write-up. A blank line separates paragraphs.">${esc(c.pasted)}</textarea></div>`}
+        <div class="hymns">${ocah}${c.hymns.map((h, j) => `
+          <div class="hymn">
+            <div class="hrow">
+              <input type="text" data-hlabel="${i}.${j}" value="${esc(h.label)}" placeholder="Kontakion - Tone 4">
+              <button class="mini" data-hrm="${i}.${j}" type="button" title="Remove this hymn">&times;</button>
+            </div>
+            <textarea data-htext="${i}.${j}" placeholder="Paste as one block, with / between lines.">${esc(h.text)}</textarea>
+          </div>`).join('')}
+          <button class="mini addhymn" data-addhymn="${i}" type="button">+ add hymn by hand</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-story]').forEach(el => el.onchange = () => {
+    state.commems[+el.dataset.story].useStory = el.checked;
+    renderWriteups(); renderIcons(); changed();
+  });
+  host.querySelectorAll('[data-paste]').forEach(el => el.oninput = () => {
+    state.commems[+el.dataset.paste].pasted = el.value; changed();
+  });
+  host.querySelectorAll('[data-para]').forEach(el => el.oninput = () => {
+    const c = state.commems[+el.dataset.para];
+    c.paraCount = Math.max(1, Math.min(c.story.length, Number(el.value) || 1));
+    const prev = el.closest('.crow').querySelector('.prev');
+    if (prev) prev.textContent = c.story.slice(0, c.paraCount).join(' ');
+    changed();
+  });
+  host.querySelectorAll('[data-ocah]').forEach(el => el.onchange = () => {
+    const [i, k] = el.dataset.ocah.split('.').map(Number);
+    const c = state.commems[i];
+    if (el.checked){
+      const h = c.ocaHymns[k];
+      c.hymns.push({ label: hymnLabel(h), text: h.text, src: 'oca', ocaIdx: k });
+      c.hymns.sort((a, b) => (a.src === 'oca' ? a.ocaIdx : 99) - (b.src === 'oca' ? b.ocaIdx : 99));
+    } else {
+      c.hymns = c.hymns.filter(x => !(x.src === 'oca' && x.ocaIdx === k));
+    }
+    renderWriteups(); renderIcons(); changed();
+  });
+  host.querySelectorAll('[data-hlabel]').forEach(el => el.oninput = () => {
+    const [i, j] = el.dataset.hlabel.split('.').map(Number);
+    state.commems[i].hymns[j].label = el.value; changed();
+  });
+  host.querySelectorAll('[data-htext]').forEach(el => el.oninput = () => {
+    const [i, j] = el.dataset.htext.split('.').map(Number);
+    state.commems[i].hymns[j].text = el.value; changed();
+  });
+  host.querySelectorAll('[data-addhymn]').forEach(el => el.onclick = () => {
+    state.commems[+el.dataset.addhymn].hymns.push({ label: '', text: '', src: 'manual' });
+    renderWriteups(); changed();
+  });
+  host.querySelectorAll('[data-hrm]').forEach(el => el.onclick = () => {
+    const [i, j] = el.dataset.hrm.split('.').map(Number);
+    state.commems[i].hymns.splice(j, 1);
+    renderWriteups(); renderIcons(); changed();
+  });
+}
+
+/* ===================================================================
+   UI: SCHEDULE (section 3)
+   =================================================================== */
+function renderUpcoming(){
+  const host = document.getElementById('ulist');
+  if (!state.upcoming.length){
+    host.innerHTML = '<div class="hint">Nothing scheduled. Use + Add date, or add events in the Calendar tab and Reseed.</div>';
+    return;
+  }
+  host.innerHTML = state.upcoming.map((u, i) => {
+    const rank = u.manual ? 'added here' : u.linkCommems ? 'this bulletin' : u.great ? 'great feast' : '';
+    const sub = (attr, val, rmAttr, label, extra, pre) => `
+          <div class="usub">
+            ${pre || ''}<span class="dash">&mdash;</span>
+            ${label ? `<span class="ulab">${label}</span>` : ''}
+            <input type="text" ${attr} value="${esc(val)}" placeholder="sub-line">
+            ${extra || ''}
+            ${rmAttr ? `<button class="mini" ${rmAttr} type="button">&times;</button>` : ''}
+          </div>`;
+    const ccLine = (u.kind === 'vespers' && u.cc) ? sub(`data-cc="${i}"`, u.cc, `data-ccrm="${i}"`) : '';
+    const rdOpts = (u.readingOptions || []).length > 1 ? `<select data-rdopt="${i}" title="Other readings for this day">
+        <option value="">other readings&hellip;</option>
+        ${u.readingOptions.map((o, k) => `<option value="${k}">${esc(o.label)}: ${esc(o.text)}</option>`).join('')}
+      </select>` : '';
+    // Every shown sub-line can move past its shown neighbours.
+    const shown = u.subs.map((s, j) => itemVisible(u, s) ? j : -1).filter(j => j >= 0);
+    const mv = j => { const p = shown.indexOf(j); return `<span class="mvs">
+      <button class="mini" data-imv="${i}.${j}" data-d="-1" type="button" ${p <= 0 ? 'disabled' : ''} title="Move up">&#9650;</button>
+      <button class="mini" data-imv="${i}.${j}" data-d="1" type="button" ${p === shown.length - 1 ? 'disabled' : ''} title="Move down">&#9660;</button></span>`; };
+    const items = u.subs.map((s, j) => {
+      if (!itemVisible(u, s)) return '';
+      if (s.type === 'commem'){
+        if (s.key){
+          const k = state.commems.findIndex(c => c.key === s.key);
+          return sub(`data-cname="${k}"`, state.commems[k].name, `data-cunc="${k}" title="Uncheck in section 2"`, '', '', mv(j));
+        }
+        return `<div class="usub">${mv(j)}<span class="dash">&mdash;</span><span class="ro">${esc(s.text)}</span></div>`;
+      }
+      if (s.type === 'readings') return sub(`data-rd="${i}"`, u.readings.text, '', 'Readings:', rdOpts, mv(j));
+      return sub(`data-sub="${i}.${j}"`, s.text, `data-subrm="${i}.${j}"`, '',
+        `<label class="hd" title="Bold, as a sub-heading"><input type="checkbox" data-subh="${i}.${j}" ${s.heading ? 'checked' : ''}>bold</label>`, mv(j));
+    }).join('');
+    const isLit = u.kind === 'liturgy';
+    const toggles = isLit ? `<div class="toggles">
+        ${u.linkCommems ? '' : `<label><input type="checkbox" data-shc="${i}" ${u.showCommems ? 'checked' : ''} ${u.subs.some(s => s.type === 'commem' && !s.key) ? '' : 'disabled'}>list saints</label>`}
+        <label><input type="checkbox" data-shr="${i}" ${u.showReadings ? 'checked' : ''} ${u.readings ? '' : 'disabled'}>list readings</label>
+      </div>` : '';
+    return `
+    <div class="urow ${u.included ? '' : 'off'} ${u.linkCommems ? 'own' : ''}">
+      <input type="checkbox" data-upinc="${i}" ${u.included ? 'checked' : ''}>
+      <div class="meta">
+        <div class="uhead">
+          ${u.manual
+            ? `<input type="date" data-date="${i}" value="${iso(u)}" class="udate">`
+            : `<strong>${esc(shortDate(u))}</strong>`}
+          ${rank ? `<span class="fx">${rank}</span>` : ''}
+          <span style="flex:1"></span>
+          <input type="text" data-time="${i}" value="${esc(u.time)}" placeholder="time" class="utime">
+          <button class="mini" data-rm="${i}" type="button" title="Remove from this bulletin">&times;</button>
+        </div>
+        <input type="text" data-text="${i}" value="${esc(u.text)}" class="utext" placeholder="Vesperal Liturgy for ...">
+        ${toggles}
+        ${ccLine}${items}
+        <button class="mini addsub" data-addsub="${i}" type="button">+ sub-line</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const U = el => state.upcoming[+el.dataset[Object.keys(el.dataset)[0]]];
+  host.querySelectorAll('[data-upinc]').forEach(el => el.onchange = () => {
+    U(el).included = el.checked; renderUpcoming(); changed();
+  });
+  // Text never re-renders, or the field loses focus mid-word.
+  host.querySelectorAll('[data-text]').forEach(el => el.oninput = () => { U(el).text = el.value; changed(); });
+  host.querySelectorAll('[data-time]').forEach(el => el.oninput = () => { U(el).time = el.value; changed(); });
+  host.querySelectorAll('[data-time]').forEach(el => el.onchange = () => { sortUpcoming(); renderUpcoming(); });
+  host.querySelectorAll('[data-cc]').forEach(el => el.oninput = () => { U(el).cc = el.value; changed(); });
+  host.querySelectorAll('[data-rd]').forEach(el => el.oninput = () => { U(el).readings.text = el.value; changed(); });
+  host.querySelectorAll('[data-rdopt]').forEach(el => el.onchange = () => {
+    if (el.value === '') return;
+    const u = U(el);
+    u.readings.text = u.readingOptions[+el.value].text;
+    renderUpcoming(); changed();
+  });
+  host.querySelectorAll('[data-shc]').forEach(el => el.onchange = () => { U(el).showCommems = el.checked; renderUpcoming(); changed(); });
+  host.querySelectorAll('[data-shr]').forEach(el => el.onchange = () => { U(el).showReadings = el.checked; renderUpcoming(); changed(); });
+  host.querySelectorAll('[data-sub]').forEach(el => el.oninput = () => {
+    const [i, j] = el.dataset.sub.split('.').map(Number);
+    state.upcoming[i].subs[j].text = el.value; changed();
+  });
+  host.querySelectorAll('[data-subh]').forEach(el => el.onchange = () => {
+    const [i, j] = el.dataset.subh.split('.').map(Number);
+    state.upcoming[i].subs[j].heading = el.checked; changed();
+  });
+  host.querySelectorAll('[data-cname]').forEach(el => el.oninput = () => {
+    const k = +el.dataset.cname;
+    state.commems[k].name = el.value;
+    const a = document.querySelector(`#clist [data-name="${k}"]`);
+    if (a) a.value = el.value;
+    document.querySelectorAll(`[data-wname="${k}"]`).forEach(x => x.textContent = el.value);
+    syncPrincipal(); changed();
+  });
+  host.querySelectorAll('[data-cunc]').forEach(el => el.onclick = () => {
+    state.commems[+el.dataset.cunc].included = false;
+    syncPrincipal(); renderCommems(); renderUpcoming(); renderIcons(); changed();
+  });
+  host.querySelectorAll('[data-ccrm]').forEach(el => el.onclick = () => { U(el).cc = ''; renderUpcoming(); changed(); });
+  host.querySelectorAll('[data-date]').forEach(el => el.onchange = () => {
+    const p = el.value.split('-').map(Number);
+    if (p.length !== 3 || !p[0]) return;
+    const u = U(el);
+    u.y = p[0]; u.m = p[1]; u.d = p[2];
+    sortUpcoming(); renderUpcoming(); changed();
+  });
+  host.querySelectorAll('[data-rm]').forEach(el => el.onclick = () => {
+    state.upcoming.splice(+el.dataset.rm, 1); renderUpcoming(); changed();
+  });
+  host.querySelectorAll('[data-addsub]').forEach(el => el.onclick = () => {
+    state.upcoming[+el.dataset.addsub].subs.push({ text: '', heading: false });
+    renderUpcoming(); changed();
+    const i = +el.dataset.addsub, j = state.upcoming[i].subs.length - 1;
+    const f = document.querySelector(`[data-sub="${i}.${j}"]`); if (f) f.focus();
+  });
+  host.querySelectorAll('[data-subrm]').forEach(el => el.onclick = () => {
+    const [i, j] = el.dataset.subrm.split('.').map(Number);
+    state.upcoming[i].subs.splice(j, 1); renderUpcoming(); changed();
+  });
+  host.querySelectorAll('[data-imv]').forEach(el => el.onclick = () => {
+    const [i, j] = el.dataset.imv.split('.').map(Number);
+    const u = state.upcoming[i], dir = Number(el.dataset.d);
+    let k = j + dir;
+    while (k >= 0 && k < u.subs.length && !itemVisible(u, u.subs[k])) k += dir;
+    if (k < 0 || k >= u.subs.length) return;
+    [u.subs[j], u.subs[k]] = [u.subs[k], u.subs[j]];
+    if (u.linkCommems && (u.subs[j].type === 'commem' || u.subs[k].type === 'commem')){
+      commemOrderFromRow(u);
+      syncPrincipal(); renderCommems(); renderWriteups(); renderIcons();
+    }
+    renderUpcoming(); changed();
+  });
+}
+function addUpcoming(){
+  // Defaults to the Thursday before; any date works, earlier or later.
+  const o = fromIso(isoAdd(state.date, -3));
+  state.upcoming.push({
+    y:o.y, m:o.m, d:o.d, eventId: null, manual: true, kind: 'other', time: '', text: '',
+    subs: [], cc: '', readings: null, readingOptions: [], linkCommems: false,
+    showCommems: false, showReadings: false, great: false, included: true
+  });
+  sortUpcoming(); renderUpcoming(); changed();
+}
+
+/* ===================================================================
+   UI: NEWS (section 4)
+   =================================================================== */
+function renderNews(){
+  const host = document.getElementById('newsList');
+  document.getElementById('newsEmpty').hidden = state.news.length > 0;
+  host.innerHTML = state.news.map(n => `
+    <div class="news-item" data-id="${n.id}">
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1 1 200px">
+          <label class="f">Headline</label>
+          <input type="text" data-title="${n.id}" value="${esc(n.title)}" placeholder="Sunday School begins September 13th">
+        </div>
+        <div style="flex:0 0 auto"><button class="mini" data-del="${n.id}" type="button">Remove</button></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" data-cmd="bold" data-for="${n.id}" title="Bold"><b>B</b></button>
+        <button type="button" data-cmd="underline" data-for="${n.id}" title="Underline"><u>U</u></button>
+        <button type="button" data-cmd="insertUnorderedList" data-for="${n.id}" title="Bulleted list">&bull; List</button>
+      </div>
+      <div class="editor" contenteditable="true" data-body="${n.id}" data-ph="Details, dates, times..."></div>
+    </div>`).join('');
+  const find = id => state.news.find(x => String(x.id) === String(id));
+  state.news.forEach(n => {
+    const ed = host.querySelector(`[data-body="${n.id}"]`);
+    if (ed && ed.innerHTML !== n.html) ed.innerHTML = n.html;
+  });
+  host.querySelectorAll('[data-title]').forEach(el => el.oninput = () => { find(el.dataset.title).title = el.value; changed(); });
+  host.querySelectorAll('[data-body]').forEach(el => {
+    el.oninput = () => { find(el.dataset.body).html = el.innerHTML; changed(); };
+    el.onpaste = e => {
+      e.preventDefault();
+      const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, t);
+    };
+  });
+  host.querySelectorAll('[data-cmd]').forEach(b => b.onmousedown = e => {
+    e.preventDefault();
+    const ed = host.querySelector(`[data-body="${b.dataset.for}"]`);
+    ed.focus();
+    document.execCommand(b.dataset.cmd, false, null);
+    find(b.dataset.for).html = ed.innerHTML;
+    changed();
+  });
+  host.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    state.news = state.news.filter(x => String(x.id) !== b.dataset.del);
+    renderNews(); changed();
+  });
+}
+
+/* ===================================================================
+   UI: ICONS (section 6)
+   =================================================================== */
+const RANKS = /\b(Saints?|Sts?\.|Ss\.|Holy|Hieromartyrs?|New|Martyrs?|Great|Venerable|Ven\.|Righteous|Apostles?|Prophets?|Blessed|Virgin|Monk|Hierarch|Rt\.|Blv\.|Right-believing|Equal-to-the-Apostles|Confessor|Wonderworker)\b/gi;
+function iconQuery(name){
+  return String(name).replace(/\(.*?\)/g, '').replace(RANKS, ' ').replace(/[,;]/g, ' ')
+    .replace(/\s+/g, ' ').trim() + ' icon';
+}
+function googleUrl(name){
+  return 'https://www.google.com/search?' + qs({ tbm: 'isch', q: String(name).replace(/\(.*?\)/g, '').trim() + ' orthodox icon' });
+}
+function imgFileUrl(img, download){
+  const p = { date: state.date, file: img.file };
+  if (download) p.download = download.replace(/[^\w .()-]/g, '').slice(0, 100);
+  return '/api/images/file?' + qs(p);
+}
+function renderIcons(){
+  const host = document.getElementById('ilist');
+  const list = state.commems.map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.included || c.useStory || c.hymns.length || c.image);
+  if (!list.length){
+    host.innerHTML = '<div class="hint">Select a commemoration in section 2 or 5 to choose its icon.</div>';
+    return;
+  }
+  host.innerHTML = list.map(({ c, i }) => {
+    const cs = ui.commons[c.key] || { q: iconQuery(c.name), results: null, busy: false, err: '' };
+    ui.commons[c.key] = cs;
+    const pick = c.image ? `<div class="pick">
+        <img src="${esc(imgFileUrl(c.image))}" alt="">
+        <div class="pm">
+          <span><strong>${c.image.width} &times; ${c.image.height}</strong> &middot; ${esc(c.image.source)}${c.image.license ? ' &middot; ' + esc(c.image.license) : ''}</span>
+          ${c.image.credit ? `<span>${esc(c.image.credit)}</span>` : ''}
+          <span>
+            <a href="${esc(imgFileUrl(c.image, c.name))}">Download</a> &middot;
+            <a href="${esc(c.image.pageUrl || c.image.url)}" target="_blank" rel="noopener">Source</a> &middot;
+            <button type="button" class="link" data-iclear="${i}">Remove</button>
+          </span>
+        </div>
+      </div>` : '';
+    const oca = c.iconLg ? `<div class="thumb ${c.image && c.image.url === c.iconLg ? 'sel' : ''}" data-ipick="${i}" data-url="${esc(c.iconLg)}" data-src="oca">
+        <img src="${esc(c.iconLg)}" alt="" loading="lazy"><span class="src">OCA</span></div>` : '';
+    const results = (cs.results || []).map((r, k) => `
+      <div class="thumb ${c.image && c.image.pageUrl === r.pageUrl ? 'sel' : ''}" data-ipick="${i}" data-commons="${k}" title="${esc(r.title)}">
+        <img src="${esc(r.thumb)}" alt="" loading="lazy">
+        ${r.width}&times;${r.height}<br>${esc(r.license || 'license unknown')}
+      </div>`).join('');
+    return `<div class="icard">
+      <h3 data-wname="${i}">${esc(c.name)}</h3>
+      ${pick}
+      <div class="thumbs">${oca}${results}</div>
+      ${!c.iconLg && !c.saintLoaded && c.lifeUrl ? '<div class="hint">Loading the OCA icon&hellip;</div>' : ''}
+      ${cs.results && !cs.results.length ? '<div class="hint">No medium or large images on Commons for that search.</div>' : ''}
+      ${cs.err ? `<div class="hint" style="color:var(--accent)">${esc(cs.err)}</div>` : ''}
+      <div class="srch">
+        <input type="text" data-iq="${i}" value="${esc(cs.q)}" placeholder="Search Wikimedia Commons">
+        <button type="button" class="mini" data-isearch="${i}">${cs.busy ? '<span class="spin"></span>' : 'Search Commons'}</button>
+        <a class="mini" href="${esc(googleUrl(c.name))}" target="_blank" rel="noopener" style="align-self:center; font-size:12px">Google Images &#8599;</a>
+      </div>
+      <div class="srch">
+        <input type="url" data-iurl="${i}" placeholder="or paste an image URL">
+        <button type="button" class="mini" data-iuse="${i}">Use</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-iq]').forEach(el => {
+    el.oninput = () => { ui.commons[state.commems[+el.dataset.iq].key].q = el.value; };
+    el.onkeydown = e => { if (e.key === 'Enter') commonsSearch(+el.dataset.iq); };
+  });
+  host.querySelectorAll('[data-isearch]').forEach(el => el.onclick = () => commonsSearch(+el.dataset.isearch));
+  host.querySelectorAll('[data-ipick]').forEach(el => el.onclick = () => {
+    const i = +el.dataset.ipick, c = state.commems[i];
+    if (el.dataset.commons !== undefined){
+      const r = ui.commons[c.key].results[+el.dataset.commons];
+      pickImage(i, { commonsTitle: r.title });
+    } else {
+      pickImage(i, { url: el.dataset.url, source: el.dataset.src || 'url' });
+    }
+  });
+  host.querySelectorAll('[data-iuse]').forEach(el => el.onclick = () => {
+    const i = +el.dataset.iuse;
+    const url = host.querySelector(`[data-iurl="${i}"]`).value.trim();
+    if (url) pickImage(i, { url, source: 'url' });
+  });
+  host.querySelectorAll('[data-iclear]').forEach(el => el.onclick = () => {
+    state.commems[+el.dataset.iclear].image = null; renderIcons(); changed();
+  });
+}
+async function commonsSearch(i){
+  const c = state.commems[i], cs = ui.commons[c.key];
+  cs.busy = true; cs.err = ''; renderIcons();
+  try { cs.results = await api('GET', '/api/images/commons?' + qs({ q: cs.q })); }
+  catch(e){ cs.err = 'Commons search failed: ' + e.message; }
+  cs.busy = false; renderIcons();
+}
+async function pickImage(i, body){
+  const c = state.commems[i], date = state.date, seq = ui.openSeq;
+  toast('Fetching the image…');
+  try{
+    const img = await api('POST', '/api/images/pick', Object.assign({ date, key: c.key }, body));
+    if (seq !== ui.openSeq) return;
+    c.image = img;
+    renderIcons(); changed();
+    toast(`Icon set: ${img.width} × ${img.height}`);
+  }catch(e){
+    toast('Could not use that image: ' + e.message, true);
+  }
+}
+
+/* ===================================================================
+   UI: OUTPUT
+   =================================================================== */
+let currentMd = '', currentHtml = '';
+function renderOut(){
+  const out = document.getElementById('out');
+  const M = PARISH ? buildModel() : null;
+  if (!M){ out.innerHTML = '<div class="hint">Pick a date to begin.</div>'; return; }
+  currentMd = toMarkdown(M);
+  currentHtml = toHtml(M);
+  document.getElementById('fnameOut').textContent = fileName(M);
+  const hint = document.getElementById('viewHint');
+  if (ui.view === 'formatted'){
+    out.className = 'out preview';
+    out.innerHTML = currentHtml;
+    hint.textContent = 'Both formats render the same content. Switch to Code to see the source.';
+  } else {
+    out.className = 'out';
+    out.innerHTML = '<pre class="code"></pre>';
+    out.firstChild.textContent = ui.fmt === 'md' ? currentMd : currentHtml;
+    hint.textContent = ui.fmt === 'md' ? 'Markdown source, for the Obsidian vault file.' : 'HTML source, for anywhere that takes raw HTML.';
+  }
+  document.getElementById('copySrc').textContent = 'Copy ' + (ui.fmt === 'md' ? 'Markdown' : 'HTML');
+}
+function renderAll(){
+  document.getElementById('weekIn').value = state.weekDesc;
+  document.getElementById('prinIn').value = state.principal;
+  document.getElementById('hymnLabel').value = state.hymnLabel;
+  document.getElementById('hymnText').value = state.hymnText;
+  renderCommems(); renderUpcoming(); renderNews(); renderWriteups(); renderIcons(); renderOut();
+}
+
+/* ===================================================================
+   CLIPBOARD
+   =================================================================== */
+function toast(msg, bad){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = bad ? '#7b1113' : '#23201c';
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('on'), bad ? 4000 : 2200);
+}
+async function copyRich(){
+  const html = '<div>' + currentHtml + '</div>';
+  try{
+    if (navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([ new ClipboardItem({
+        'text/html':  new Blob([html], {type:'text/html'}),
+        'text/plain': new Blob([currentMd], {type:'text/plain'})
+      })]);
+      toast('Formatted bulletin copied. Paste into Realm.');
+      return;
+    }
+  }catch(e){ /* fall through to selection copy */ }
+  const stage = document.getElementById('richStage');
+  stage.innerHTML = currentHtml;
+  const r = document.createRange(); r.selectNodeContents(stage);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  const ok = document.execCommand('copy');
+  sel.removeAllRanges(); stage.innerHTML = '';
+  toast(ok ? 'Formatted bulletin copied. Paste into Realm.' : 'Copy blocked by the browser. Select the preview and copy manually.', !ok);
+}
+async function copyText(txt, label){
+  try{
+    await navigator.clipboard.writeText(txt);
+    toast(label + ' copied.');
+  }catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    toast(ok ? label + ' copied.' : 'Copy blocked by the browser.', !ok);
+  }
+}
+
+/* ===================================================================
+   SAVED BULLETINS DRAWER
+   =================================================================== */
+async function renderDrawer(){
+  const host = document.getElementById('drawerList');
+  host.innerHTML = '<div class="hint">Loading <span class="spin"></span></div>';
+  let list = [];
+  try { list = await api('GET', '/api/bulletins'); }
+  catch(e){ host.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+  if (!list.length){ host.innerHTML = '<div class="hint">Nothing saved yet. A draft is saved a second after your first edit.</div>'; return; }
+  host.innerHTML = list.map(b => {
+    const o = fromIso(b.date);
+    const last = b.finals.length ? b.finals[b.finals.length - 1] : null;
+    return `<div class="bitem ${b.date === state.date ? 'cur' : ''}">
+      <div class="bt">
+        <strong>${esc(longDate(o))}</strong>
+        <span class="badge ${b.status}">${b.status}${b.finals.length > 1 ? ' &times;' + b.finals.length : ''}</span>
+        <button type="button" class="mini" data-bopen="${b.date}">Open</button>
+        <button type="button" class="mini" data-bdel="${b.date}" title="Delete">&times;</button>
+      </div>
+      <div class="bs">${esc(b.weekDesc)}${b.principal ? ' (' + esc(b.principal) + ')' : ''}</div>
+      <div class="bf">Updated ${esc(new Date(b.updatedAt).toLocaleString())}${last && last.vaultPath ? ' &middot; in the vault' : ''}</div>
+    </div>`;
+  }).join('');
+  host.querySelectorAll('[data-bopen]').forEach(el => el.onclick = () => {
+    document.getElementById('drawer').hidden = true;
+    setTab('bulletin');
+    openBulletin(el.dataset.bopen);
+  });
+  host.querySelectorAll('[data-bdel]').forEach(el => el.onclick = async () => {
+    const d = el.dataset.bdel;
+    if (!confirm(`Delete the saved bulletin for ${longDate(fromIso(d))}?\n\nIts draft, saved finals and chosen icon files are removed from this app. A file already written to the vault stays there.`)) return;
+    try{
+      await api('DELETE', `/api/bulletins/${d}`);
+      if (d === state.date){ ui.exists = false; ui.dirty = false; setSave('Deleted; edits will save a new draft'); }
+      renderDrawer();
+    }catch(e){ toast('Delete failed: ' + e.message, true); }
+  });
+}
+
+/* ===================================================================
+   CALENDAR TAB
+   =================================================================== */
+async function loadMonth(){
+  const c = ui.cal;
+  const first = { y: c.y, m: c.m, d: 1 };
+  const start = addDays(first, -dow(first));
+  c.range = { from: iso(start), to: iso(addDays(start, 41)) };
+  document.getElementById('calTitle').textContent = MON[c.m - 1] + ' ' + c.y;
+  try{
+    const [days, ev] = await Promise.all([
+      api('GET', '/api/calendar?' + qs(c.range)),
+      api('GET', '/api/events?' + qs(c.range))
+    ]);
+    c.days = new Map(days.map(d => [d.date, d]));
+    c.events = ev.events; c.settings = ev.settings;
+  }catch(e){
+    document.getElementById('refreshStatus').textContent = 'server unreachable';
+    return;
+  }
+  const monthDays = days => [...c.days.values()].filter(d => d.date.startsWith(`${c.y}-${pad(c.m)}`));
+  document.getElementById('fetchMonth').hidden = monthDays().every(d => d.cached);
+  renderMonth(); renderDayPanel();
+}
+function renderMonth(){
+  const c = ui.cal, host = document.getElementById('calGrid');
+  const today = todayIso();
+  const cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x => `<div class="dh">${x}</div>`);
+  for (let k = 0; k < 42; k++){
+    const date = isoAdd(c.range.from, k), o = fromIso(date), day = c.days.get(date) || {};
+    const evs = c.events.filter(e => e.date === date);
+    const cls = ['mc'];
+    if (o.m !== c.m) cls.push('out');
+    if (dow(o) === 0) cls.push('sun');
+    if (date === c.sel) cls.push('sel');
+    if (date === today) cls.push('today');
+    if (!day.cached) cls.push('nocache');
+    const great = new Set(day.greatFeasts || []);
+    const feasts = (day.feasts || []).slice(0, 2);
+    cells.push(`<div class="${cls.join(' ')}" data-cday="${date}">
+      <div class="mc-h"><span class="mc-n">${o.d}</span>${day.sundayTitle ? `<span class="mc-w">${esc(day.sundayTitle)}</span>` : ''}</div>
+      ${feasts.map(f => `<div class="mc-f ${great.has(f) ? 'great' : ''}">${esc(f)}</div>`).join('')}
+      ${evs.map(e => `<div class="mc-e k-${e.kind} ${e.visible ? '' : 'hid'}" data-evid="${e.id}" title="Edit this event">${esc((e.time ? e.time + ' ' : '') + (e.title || '(untitled)'))}</div>`).join('')}
+    </div>`);
+  }
+  host.innerHTML = cells.join('');
+  host.querySelectorAll('[data-cday]').forEach(el => el.onclick = ev => {
+    // Clicking an event on the grid opens it in the day panel, ready to edit.
+    const chip = ev.target.closest('[data-evid]');
+    if (el.dataset.cday !== c.sel && !leaveDay()) return;
+    c.focusEv = chip ? chip.dataset.evid : null;
+    c.sel = el.dataset.cday; renderMonth(); renderDayPanel();
+  });
+}
+/* ---- day panel: edits collect in a draft for the day and are written on Save ---- */
+function makeDraft(date){
+  const c = ui.cal, day = c.days.get(date) || { cached: false };
+  const d = {
+    date,
+    feasts: (day.feasts || []).slice(),
+    commems: (day.commems || []).map(x => ({
+      id: String(x.id), name: x.name, selected: !!x.selected, lifeUrl: x.lifeUrl, ocaName: x.ocaName || x.name
+    })),
+    events: c.events.filter(e => e.date === date).map(e => JSON.parse(JSON.stringify(e))),
+    deleted: [], dirty: false, seq: 0
+  };
+  normalizeHost(d);
+  return d;
+}
+function dayDraft(){
+  const c = ui.cal;
+  if (!c.draft || c.draft.date !== c.sel) c.draft = makeDraft(c.sel);
+  return c.draft;
+}
+/** The day's first Liturgy carries the commemorations in its own list. */
+function hostLiturgy(d){ return d.events.find(e => e.kind === 'liturgy') || null; }
+function normalizeHost(d){
+  const host = hostLiturgy(d);
+  d.events.forEach(e => { if (e !== host) e.subs = (e.subs || []).filter(s => !s.type); });
+  if (host && d.commems.length) host.subs = liturgyItems(host.subs, d.commems);
+}
+function draftDirty(){
+  const d = ui.cal.draft;
+  if (!d) return;
+  d.dirty = true;
+  const st = document.getElementById('daySaveStatus');
+  if (st){ st.textContent = 'Unsaved changes'; st.className = 'status err'; }
+  const b = document.getElementById('daySave'); if (b) b.disabled = false;
+  const x = document.getElementById('dayDiscard'); if (x) x.disabled = false;
+}
+/** True when it is fine to leave the day being edited. */
+function leaveDay(){
+  const d = ui.cal.draft;
+  if (!d || !d.dirty) return true;
+  if (!confirm(`Discard the unsaved changes to ${longDate(fromIso(d.date))}?`)) return false;
+  ui.cal.draft = null;
+  return true;
+}
+const plainSubs = subs => (subs || [])
+  .filter(s => s.type || String(s.text || '').trim())
+  .map(s => s.type === 'commem' ? { type: 'commem', id: String(s.id) }
+    : s.type === 'readings' ? { type: 'readings' }
+    : { text: String(s.text).trim(), heading: !!s.heading, ...(s.gen ? { gen: true } : {}) });
+
+async function saveDayDraft(){
+  const c = ui.cal, d = c.draft;
+  if (!d || !d.dirty) return true;
+  const day = c.days.get(d.date) || {};
+  const standing = d.deleted.map(id => c.events.find(e => e.id === id)).filter(e => e && e.generated);
+  if (standing.length && !confirm(`Saving deletes ${standing.map(e => '"' + (e.title || 'untitled') + '"').join(', ')}. ` +
+      `Generate services will not bring ${standing.length > 1 ? 'them' : 'it'} back.\n\n` +
+      'To keep a standing service but leave it out of bulletins, uncheck "show in bulletins" instead.')) return false;
+  const st = document.getElementById('daySaveStatus');
+  if (st){ st.textContent = 'Saving…'; st.className = 'status'; }
+  try{
+    const host = hostLiturgy(d);
+    const ordered = host && day.cached
+      ? host.subs.filter(s => s.type === 'commem').map(s => d.commems.find(x => x.id === s.id)).filter(Boolean)
+      : d.commems;
+    const commemsOut = ordered.map(x => ({ id: x.id, name: x.name.trim(), selected: !!x.selected }));
+    const serverCommems = (day.commems || []).map(x => ({ id: String(x.id), name: x.name, selected: !!x.selected }));
+    const feastsOut = d.feasts.map(f => f.trim()).filter(Boolean);
+    const patch = {};
+    if (JSON.stringify(feastsOut) !== JSON.stringify(day.feasts || [])) patch.feasts = feastsOut;
+    if (day.cached && JSON.stringify(commemsOut) !== JSON.stringify(serverCommems)) patch.commems = commemsOut;
+    if (Object.keys(patch).length) await api('PUT', `/api/calendar/day/${d.date}/overrides`, patch);
+
+    for (const id of d.deleted) await api('DELETE', `/api/events/${id}`);
+    const FIELDS = ['time', 'title', 'kind', 'cc', 'showCommems', 'showReadings', 'visible'];
+    for (const e of d.events){
+      const subs = plainSubs(e.subs);
+      if (String(e.id).startsWith('new-')){
+        const body = { date: d.date, subs };
+        FIELDS.forEach(k => { body[k] = e[k]; });
+        if (!e.cc) delete body.cc;
+        await api('POST', '/api/events', body);
+        continue;
+      }
+      const orig = c.events.find(x => x.id === e.id);
+      if (!orig) continue;
+      const p = {};
+      FIELDS.forEach(k => { if ((e[k] ?? '') !== (orig[k] ?? '')) p[k] = e[k]; });
+      if (JSON.stringify(subs) !== JSON.stringify(plainSubs(orig.subs))) p.subs = subs;
+      if (Object.keys(p).length) await api('PUT', `/api/events/${e.id}`, p);
+    }
+    c.draft = null;
+    await loadMonth();
+    toast('Saved ' + longDate(fromIso(d.date)) + '.');
+    return true;
+  }catch(err){
+    toast('Save failed: ' + err.message, true);
+    if (st){ st.textContent = 'Save failed: ' + err.message; st.className = 'status err'; }
+    return false;
+  }
+}
+
+function renderDayPanel(){
+  const c = ui.cal, host = document.getElementById('dayPanel');
+  if (!c.sel){ host.innerHTML = '<div class="hint">Pick a day to see its commemorations and edit its events.</div>'; return; }
+  const o = fromIso(c.sel), day = c.days.get(c.sel) || { cached: false };
+  const d = dayDraft();
+  const lit = hostLiturgy(d);
+  const isSun = dow(o) === 0, isSat = dow(o) === 6;
+  const byId = new Map(d.commems.map(x => [x.id, x]));
+  const arrows = (attr, i, n) => `
+    <button class="mini" ${attr} data-d="-1" type="button" ${i === 0 ? 'disabled' : ''} title="Move up">&#9650;</button>
+    <button class="mini" ${attr} data-d="1" type="button" ${i === n - 1 ? 'disabled' : ''} title="Move down">&#9660;</button>`;
+  const commemRow = (x, extra) => x ? `
+    <input type="checkbox" data-csel="${esc(x.id)}" ${x.selected ? 'checked' : ''} title="Selected in a new bulletin">
+    <input type="text" data-cnm="${esc(x.id)}" value="${esc(x.name)}" title="OCA: ${esc(x.ocaName)}" class="cm">
+    <a class="ext" href="${esc(x.lifeUrl)}" target="_blank" rel="noopener" title="Open on oca.org">&#8599;</a>${extra || ''}` : '';
+
+  const feastsSec = day.cached ? `
+    <div class="sec">
+      <div class="lbl"><span>Feasts${day.edited && day.edited.feasts ? ' &middot; edited' : ''}</span>
+        <span>${day.edited && day.edited.feasts ? '<button class="mini" id="feReset" type="button">Reset to OCA</button> ' : ''}<button class="mini" id="feAdd" type="button">+ feast</button></span></div>
+      ${d.feasts.map((f, i) => `<div class="drow">
+        <input type="text" data-fe="${i}" value="${esc(f)}">
+        <button class="mini" data-ferm="${i}" type="button" title="Remove">&times;</button>
+      </div>`).join('') || '<div class="hint" style="margin:0">None.</div>'}
+    </div>` : '<div class="banner">Not in the OCA cache. Use Refresh OCA data or Fetch this month.</div>';
+
+  // With no Liturgy that day the commemorations stand on their own.
+  const resetCo = day.edited && day.edited.commems ? '<button class="mini" id="coReset" type="button">Reset to OCA</button>' : '';
+  const standalone = day.cached && !lit && d.commems.length ? `
+    <div class="sec">
+      <div class="lbl"><span>Commemorations${day.edited && day.edited.commems ? ' &middot; edited' : ''}</span>${resetCo}</div>
+      ${d.commems.map((x, i) => `<div class="drow">${arrows(`data-smv="${i}"`, i, d.commems.length)}${commemRow(x)}</div>`).join('')}
+      ${day.liturgy ? `<div class="hint">Readings: <a href="${esc(day.readingsUrl)}" target="_blank" rel="noopener">${esc(day.liturgy.text)}</a></div>` : ''}
+    </div>` : '';
+
+  const evCard = e => {
+    const isHost = e === lit;
+    const items = (e.subs || []).map((s, j, all) => {
+      const mv = arrows(`data-mv="${esc(e.id)}" data-j="${j}"`, j, all.length);
+      if (s.type === 'commem') return `<div class="drow it-c">${mv}${commemRow(byId.get(s.id))}</div>`;
+      if (s.type === 'readings') return `<div class="drow it-r">${mv}<span class="ulab">Readings:</span>
+        ${day.liturgy ? `<a href="${esc(day.readingsUrl)}" target="_blank" rel="noopener" class="cm">${esc(day.liturgy.text)}</a>` : '<span class="cm hint" style="margin:0">not cached</span>'}</div>`;
+      return `<div class="drow">${mv}
+        <input type="text" data-es="${esc(e.id)}" data-j="${j}" value="${esc(s.text)}" placeholder="sub-line" class="cm">
+        <label class="hd"><input type="checkbox" data-esh="${esc(e.id)}" data-j="${j}" ${s.heading ? 'checked' : ''}>bold</label>
+        <button class="mini" data-esrm="${esc(e.id)}" data-j="${j}" type="button" title="Remove">&times;</button>
+      </div>`;
+    }).join('');
+    return `<div class="evcard ${e.visible ? '' : 'hid'}" data-evcard="${esc(e.id)}">
+      <div class="er">
+        <input type="text" data-ef="${esc(e.id)}" data-k="time" value="${esc(e.time)}" placeholder="time" style="width:76px">
+        <input type="text" data-ef="${esc(e.id)}" data-k="title" value="${esc(e.title)}" placeholder="title" style="flex:1; min-width:150px">
+      </div>
+      <div class="er">
+        <select data-ef="${esc(e.id)}" data-k="kind">
+          ${['vespers','liturgy','other'].map(k => `<option value="${k}" ${e.kind === k ? 'selected' : ''}>${k}</option>`).join('')}
+        </select>
+        <label class="chk"><input type="checkbox" data-evis="${esc(e.id)}" ${e.visible ? 'checked' : ''}>show in bulletins</label>
+        ${e.generated ? `<span class="badge gen">${e.edited ? 'standing, edited' : 'standing'}</span>` : ''}
+        <span style="flex:1"></span>
+        <button class="mini" data-edel="${esc(e.id)}" type="button">Delete</button>
+      </div>
+      ${e.kind === 'liturgy' ? `<div class="er">
+        <label class="chk"><input type="checkbox" data-eflag="${esc(e.id)}" data-k="showCommems" ${e.showCommems ? 'checked' : ''}>list saints</label>
+        <label class="chk"><input type="checkbox" data-eflag="${esc(e.id)}" data-k="showReadings" ${e.showReadings ? 'checked' : ''}>list readings</label>
+        <span class="hint" style="margin:0">when it shows in an earlier Sunday's bulletin</span>
+      </div>` : ''}
+      ${e.kind === 'vespers' ? `<div class="er">
+        <input type="text" data-ef="${esc(e.id)}" data-k="cc" value="${esc(e.cc || '')}" placeholder="no confession or catechism line" style="flex:1 1 100%">
+        ${isSat && !String(e.id).startsWith('new-') ? `<select data-ecc="${esc(e.id)}" title="Confession / catechism rotation">
+          <option value="">rotation&hellip;</option>
+          <option value="normal">Normal rotation</option>
+          <option value="skip">Skip this week</option>
+          <option value="push">Skip and push forward</option>
+        </select>` : ''}
+      </div>` : ''}
+      ${isHost && resetCo ? `<div class="er"><span class="hint" style="margin:0">Commemorations edited.</span>${resetCo}</div>` : ''}
+      <div class="items">${items}</div>
+      <button class="mini addsub" data-esadd="${esc(e.id)}" type="button">+ sub-line</button>
+      ${isHost ? '<div class="hint">Checked commemorations start selected in a new bulletin; the rest are there to tick. Move any line up or down.</div>' : ''}
+    </div>`;
+  };
+
+  host.innerHTML = `
+    <div class="savebar">
+      <h3>${esc(longDate(o))}</h3>
+      <span style="flex:1"></span>
+      <button type="button" class="mini" id="dayDiscard" ${d.dirty ? '' : 'disabled'}>Discard</button>
+      <button type="button" class="primary" id="daySave" ${d.dirty ? '' : 'disabled'}>Save</button>
+    </div>
+    <div class="status ${d.dirty ? 'err' : ''}" id="daySaveStatus">${d.dirty ? 'Unsaved changes' : ''}</div>
+    ${day.weekDesc ? `<div class="hint" style="margin-top:0">${esc(day.weekDesc)}${day.tone ? ' &middot; Tone ' + day.tone : ''}</div>` : ''}
+    ${feastsSec}
+    ${standalone}
+    <div class="sec">
+      <div class="lbl"><span>Services and events</span><button class="mini" id="evAdd" type="button">+ Add event</button></div>
+      ${d.events.length ? d.events.map(evCard).join('') : '<div class="hint">No events on this day.</div>'}
+    </div>
+    ${isSun ? `<div class="sec"><button type="button" class="primary" id="openSun">Open the bulletin for this Sunday</button></div>` : ''}
+    <div class="hint" style="margin-top:12px">Changes here are the defaults for new bulletins; saved bulletins are not changed.
+      Rotation anchor (a Catechism Saturday): ${esc(c.settings.confCatAnchor || '')}</div>`;
+
+  const q = sel => host.querySelectorAll(sel);
+  const evOf = id => d.events.find(e => String(e.id) === String(id));
+  const redraw = () => { draftDirty(); renderDayPanel(); };
+
+  // Typing marks the day unsaved without redrawing, so the field keeps focus.
+  q('[data-fe]').forEach(el => el.oninput = () => { d.feasts[+el.dataset.fe] = el.value; draftDirty(); });
+  q('[data-ferm]').forEach(el => el.onclick = () => { d.feasts.splice(+el.dataset.ferm, 1); redraw(); });
+  const feAdd = document.getElementById('feAdd');
+  if (feAdd) feAdd.onclick = () => {
+    d.feasts.push(''); redraw();
+    const ins = q('[data-fe]'); if (ins.length) ins[ins.length - 1].focus();
+  };
+  const feReset = document.getElementById('feReset');
+  if (feReset) feReset.onclick = async () => {
+    if (!(await saveDayDraft())) return;
+    await api('PUT', `/api/calendar/day/${c.sel}/overrides`, { feasts: null });
+    c.draft = null; loadMonth();
+  };
+  q('#coReset').forEach(el => el.onclick = async () => {
+    if (!(await saveDayDraft())) return;
+    await api('PUT', `/api/calendar/day/${c.sel}/overrides`, { commems: null });
+    // The Liturgy's own arrangement goes back to OCA's order too.
+    const l = c.events.find(e => e.date === c.sel && e.kind === 'liturgy');
+    if (l) await api('PUT', `/api/events/${l.id}`, { subs: (l.subs || []).filter(s => !s.type) });
+    c.draft = null; loadMonth();
+  });
+  q('[data-csel]').forEach(el => el.onchange = () => { byId.get(el.dataset.csel).selected = el.checked; draftDirty(); });
+  q('[data-cnm]').forEach(el => el.oninput = () => { byId.get(el.dataset.cnm).name = el.value; draftDirty(); });
+  q('[data-smv]').forEach(el => el.onclick = () => {
+    const i = +el.dataset.smv, j = i + Number(el.dataset.d);
+    if (j < 0 || j >= d.commems.length) return;
+    [d.commems[i], d.commems[j]] = [d.commems[j], d.commems[i]];
+    redraw();
+  });
+  q('[data-mv]').forEach(el => el.onclick = () => {
+    const e = evOf(el.dataset.mv), i = +el.dataset.j, j = i + Number(el.dataset.d);
+    if (!e || j < 0 || j >= e.subs.length) return;
+    [e.subs[i], e.subs[j]] = [e.subs[j], e.subs[i]];
+    redraw();
+  });
+  q('[data-ef]').forEach(el => {
+    const set = () => { evOf(el.dataset.ef)[el.dataset.k] = el.value; };
+    if (el.tagName === 'SELECT') el.onchange = () => { set(); normalizeHost(d); redraw(); };
+    else el.oninput = () => { set(); draftDirty(); };
+  });
+  q('[data-eflag]').forEach(el => el.onchange = () => { evOf(el.dataset.eflag)[el.dataset.k] = el.checked; draftDirty(); });
+  q('[data-evis]').forEach(el => el.onchange = () => { evOf(el.dataset.evis).visible = el.checked; redraw(); });
+  q('[data-es]').forEach(el => el.oninput = () => { evOf(el.dataset.es).subs[+el.dataset.j].text = el.value; draftDirty(); });
+  q('[data-esh]').forEach(el => el.onchange = () => { evOf(el.dataset.esh).subs[+el.dataset.j].heading = el.checked; draftDirty(); });
+  q('[data-esrm]').forEach(el => el.onclick = () => { evOf(el.dataset.esrm).subs.splice(+el.dataset.j, 1); redraw(); });
+  q('[data-esadd]').forEach(el => el.onclick = () => {
+    const e = evOf(el.dataset.esadd);
+    // New lines go at the end, below the readings; move them from there.
+    e.subs.push({ text: '', heading: false });
+    redraw();
+    const f = q(`[data-es="${el.dataset.esadd}"]`); if (f.length) f[f.length - 1].focus();
+  });
+  q('[data-edel]').forEach(el => el.onclick = () => {
+    const e = evOf(el.dataset.edel);
+    d.events = d.events.filter(x => x !== e);
+    if (!String(e.id).startsWith('new-')) d.deleted.push(e.id);
+    normalizeHost(d);
+    redraw();
+  });
+  q('[data-ecc]').forEach(el => el.onchange = async () => {
+    if (!el.value) return;
+    const mode = el.value;
+    if (d.dirty && !confirm('Save this day\'s changes first? The rotation change is applied right after.')){ el.value = ''; return; }
+    if (!(await saveDayDraft())){ el.value = ''; return; }
+    try { await api('POST', '/api/events/cc', { weekOf: c.sel, mode }); c.draft = null; await loadMonth(); }
+    catch(err){ toast(err.message, true); }
+  });
+  const add = document.getElementById('evAdd');
+  if (add) add.onclick = () => {
+    d.events.push({ id: 'new-' + (++d.seq), date: c.sel, time: '', title: '', kind: 'other', subs: [], cc: '',
+      visible: true, showCommems: false, showReadings: false, generated: false, edited: false });
+    normalizeHost(d);
+    redraw();
+    const t = q('[data-k="title"]'); if (t.length) t[t.length - 1].focus();
+  };
+  document.getElementById('daySave').onclick = () => saveDayDraft();
+  document.getElementById('dayDiscard').onclick = () => { c.draft = null; renderDayPanel(); };
+  if (c.focusEv){
+    const card = host.querySelector(`[data-evcard="${c.focusEv}"]`);
+    const title = card && card.querySelector('[data-k="title"]');
+    if (card){ card.classList.add('focus'); card.scrollIntoView({ block: 'nearest' }); }
+    if (title) title.focus();
+    c.focusEv = null;
+  }
+  const os = document.getElementById('openSun');
+  if (os) os.onclick = async () => {
+    if (d.dirty && !(await saveDayDraft())) return;
+    setTab('bulletin'); openBulletin(c.sel);
+  };
+}
+async function runRefresh(from, to){
+  if (ui.refreshing) return;
+  ui.refreshing = true;
+  const st = document.getElementById('refreshStatus'), t0 = Date.now();
+  ['refreshBtn','fetchMonth','genBtn'].forEach(id => document.getElementById(id).disabled = true);
+  st.className = 'status'; st.textContent = 'starting…';
+  try{
+    const r = await refreshOca(from, to, msg => { st.textContent = progressText(msg, t0); });
+    st.textContent = r.failed.length
+      ? `Done. ${r.failed.length} day(s) could not be fetched: ${r.failed.join(', ')}`
+      : `Done: ${r.days} days fetched in ${Math.round((Date.now() - t0) / 1000)}s.`;
+    if (r.failed.length) st.className = 'status err';
+    await loadMonth();
+  }catch(e){ st.textContent = e.message; st.className = 'status err'; }
+  finally{
+    ui.refreshing = false;
+    ['refreshBtn','fetchMonth','genBtn'].forEach(id => document.getElementById(id).disabled = false);
+  }
+}
+
+/* ===================================================================
+   WIRING
+   =================================================================== */
+function setTab(tab){
+  ui.tab = tab;
+  document.querySelectorAll('header .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.getElementById('tab-bulletin').hidden = tab !== 'bulletin';
+  document.getElementById('tab-calendar').hidden = tab !== 'calendar';
+  if (tab === 'calendar'){
+    if (!ui.cal.y){
+      const o = fromIso(state.date || todayIso());
+      ui.cal.y = o.y; ui.cal.m = o.m; ui.cal.sel = state.date || todayIso();
+    }
+    loadMonth();
+  }
+}
+
+function wire(){
+  const $ = id => document.getElementById(id);
+  document.querySelectorAll('header .tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+  $('dateIn').onchange = e => { if (e.target.value) openBulletin(e.target.value); };
+  $('sunBtn').onclick = () => openBulletin(nextSunday());
+  $('weekIn').oninput = e => { state.weekDesc = e.target.value; changed(); };
+  $('prinIn').oninput = e => { state.principalEdited = true; state.principal = e.target.value; changed(); };
+  $('hymnLabel').oninput = e => { state.hymnLabel = e.target.value; changed(); };
+  $('hymnText').oninput  = e => { state.hymnText = e.target.value; changed(); };
+  $('addUp').onclick = addUpcoming;
+  $('reseedUp').onclick = async () => {
+    if (!state.date) return;
+    if (!confirm('Rebuild this bulletin\'s schedule from the calendar?\n\nEdits made to calendar-based rows in this bulletin are replaced. Dates added here by hand are kept.')) return;
+    try { await loadCalWindow(state.date); } catch(e) { /* rows fall back to no readings */ }
+    await seedSchedule(state.date, ui.openSeq, true);
+    renderUpcoming(); changed();
+  };
+  $('addNews').onclick = () => {
+    state.news.push({ id: ++state.newsSeq, title: '', html: '' });
+    renderNews(); changed();
+  };
+
+  document.querySelectorAll('#fmtSeg button').forEach(b => b.onclick = () => {
+    ui.fmt = b.dataset.fmt;
+    document.querySelectorAll('#fmtSeg button').forEach(x => x.classList.toggle('on', x === b));
+    renderOut();
+  });
+  document.querySelectorAll('#viewSeg button').forEach(b => b.onclick = () => {
+    ui.view = b.dataset.view;
+    document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x === b));
+    renderOut();
+  });
+  $('copyRich').onclick = copyRich;
+  $('copySrc').onclick  = () => ui.fmt === 'md' ? copyText(currentMd, 'Markdown') : copyText(currentHtml, 'HTML');
+  $('copyName').onclick = () => copyText($('fnameOut').textContent, 'Filename');
+  $('saveFinal').onclick = () => saveFinal(false);
+
+  $('drawerBtn').onclick = () => { $('drawer').hidden = false; renderDrawer(); };
+  $('drawerClose').onclick = () => { $('drawer').hidden = true; };
+
+  document.querySelectorAll('[data-cnav]').forEach(b => b.onclick = () => {
+    let { y, m } = ui.cal;
+    m += Number(b.dataset.cnav);
+    if (m < 1){ m = 12; y--; } else if (m > 12){ m = 1; y++; }
+    ui.cal.y = y; ui.cal.m = m;
+    loadMonth();
+  });
+  $('calToday').onclick = () => { if (ui.cal.sel !== todayIso() && !leaveDay()) return; const o = fromIso(todayIso()); ui.cal.y = o.y; ui.cal.m = o.m; ui.cal.sel = todayIso(); loadMonth(); };
+  $('refreshBtn').onclick = () => runRefresh(CONFIG.window.from, CONFIG.window.to);
+  $('fetchMonth').onclick = () => runRefresh(ui.cal.range.from, ui.cal.range.to);
+  $('genBtn').onclick = async () => {
+    try{
+      const r = await api('POST', '/api/events/generate', ui.cal.range);
+      $('refreshStatus').textContent = `${r.created} added, ${r.updated} updated.`;
+      await loadMonth();
+    }catch(e){ toast(e.message, true); }
+  };
+}
+
+(async function start(){
+  wire();
+  try{
+    CONFIG = await api('GET', '/api/config');
+    PARISH = CONFIG.parish;
+  }catch(e){
+    document.getElementById('out').innerHTML = '<div class="hint">The app server is not running. Start it with: node server.mjs</div>';
+    return;
+  }
+  openBulletin(nextSunday());
+})();
+</script>
+</body>
+</html>
