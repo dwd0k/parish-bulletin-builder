@@ -9,6 +9,70 @@ final can also be written to the Obsidian vault as Markdown.
 There is no AI in this app. Every liturgical value is a lookup or a template, and
 OCA text is used verbatim.
 
+## Using the code
+
+The repo has two parts worth reusing: the web app, and the oca.org scraper underneath
+it. Both need Node 22 or later and nothing else (no `npm install`). Commands below run
+from the repo folder.
+
+### The web app
+
+```bash
+node server.mjs
+```
+
+Open **http://127.0.0.1:8731**; stop it with Ctrl+C. It keeps everything in `data/`
+(see "Data" below) and reaches out only to oca.org, plus Wikimedia Commons when you
+search for an icon. `config.json` holds the parish-specific settings: the parish name,
+which feasts count as great feasts (the patronal feast is in that list), and the vault
+folder a final can be written to. Adjust those for another parish.
+
+### The OCA scraper
+
+oca.org has no API, so `lib/oca.mjs` reads OCA's public pages and returns plain data:
+
+```js
+import { createOcaClient } from './lib/oca.mjs';
+
+const oca = createOcaClient();
+const commems = await oca.dayIndex('2026-12-06');
+// [{ id, name, slug, lifeUrl, troparUrl, iconXsm, description }, ...] in OCA's order
+const day = await oca.daily('2026-12-06');
+// { title: "27th SUNDAY AFTER PENTECOST", tone: 2, feasts, readings, commemText }
+const lect = await oca.lectionary(2026, 12);
+// { 6: [{ refs: ["Hebrews 13:17-21", "Luke 6:17-23"], label: "Saint" },
+//       { refs: ["Ephesians 6:10-17", "Luke 17:12-19"], label: null }], ... }
+const life = await oca.life(commems[0].lifeUrl);
+// { name, iconLg, iconSm, paras: [...] }  verbatim Lives paragraphs
+const hymns = await oca.troparia(commems[0].troparUrl);
+// [{ kind, tone, podoben, text }, ...]
+```
+
+The client fetches one page at a time, a quarter second apart, identifies itself in
+its User-Agent, and backs off when oca.org answers 429. Keep it that way.
+
+`createCalendar({ dataDir, oca, config })` in `lib/calendar.mjs` adds the cache the app
+uses: `refresh(from, to)` fetches a date range into `data/calendar/`, `getDay(date)`
+and `getRange(from, to)` read it back (with any edits made on the app's calendar), and
+`saint(id, { lifeUrl, troparUrl })` caches a Life and its hymns under `data/saints/`.
+
+For a whole date range as one JSON file, without writing code:
+
+```bash
+node pco-calendar/scripts/oca_export.mjs 2026-12-01 2026-12-31 december.json
+```
+
+Each day carries its Sunday title, tone, feasts, every commemoration (with its Lives
+link, and Lives paragraphs and icon for the selected ones), the lectionary pairs, and
+links to OCA's Lives and readings pages. Uncached days are fetched into `data/` first.
+
+The parsers are tested against saved OCA pages in `test/fixtures/oca/` (`npm test`).
+If oca.org changes its layout, save a fresh copy of the changed page over its fixture
+and the failing test names the parser to fix.
+
+`pco-calendar/` uses this export to build Planning Center Calendar events; its README
+covers that.
+
 ## Running it
 
 ```bash
@@ -174,3 +238,10 @@ HTTPS, and set `host` in `config.json`. Writes are already limited to same-origi
 requests, and pasted image URLs cannot reach private network addresses.
 `BULLETIN_DATA_DIR`, `BULLETIN_VAULT_DIR`, `PORT`, and `HOST` override the config for a
 deployment. The vault export only makes sense on a machine that has the vault.
+
+## Planning Center calendar
+
+`pco-calendar/` builds the parish's Planning Center Calendar events: daily saints from
+this app's OCA code and cache, and fasting days from orthocal.info, as `.ics` files to
+import in Planning Center. Its README has the commands:
+[pco-calendar/README.md](pco-calendar/README.md).
