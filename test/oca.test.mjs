@@ -39,6 +39,14 @@ test('daily readings on a weekday great feast: no title, no tone, the feast', ()
   assert.match(d.feasts[0], /^The Dormition/);
 });
 
+test('daily readings when the page never closes its <section>', () => {
+  const d = parseDailyReadings(fx('daily-2026-10-27.html'));
+  assert.deepEqual(d.readings.map(r => r.ref), ['Colossians 2:20-3:3', 'Luke 11:1-10']);
+  assert.equal(d.readings[1].url, 'https://www.oca.org/readings/daily/2026/10/27/2');
+  assert.equal(d.feasts.length, 1);
+  assert.match(d.feasts[0], /^Righteous Mother Olga of Kwethluk/);
+});
+
 test('lectionary: Sunday takes the last unlabeled pair, a weekday feast its own', () => {
   const L = parseMonthlyLectionary(fx('monthly-2026-08.html'));
   const sun = pickLiturgyPair(L[23], { isSunday: true, hasFeast: false });
