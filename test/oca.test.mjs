@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  parseDayIndex, parseDailyReadings, parseMonthlyLectionary, parseLife, parseTroparia,
+  parseDayIndex, parseDailyReadings, parseMonthlyLectionary, parseReadingService, parseLife, parseTroparia,
   pickLiturgyPair, weekDescFromTitle, sundayTitle
 } from '../lib/oca.mjs';
 import { composeDay, carryWeekDesc, feastMatcher } from '../lib/calendar.mjs';
@@ -91,6 +91,23 @@ test('composed day carries the liturgy pair and week description', () => {
   assert.deepEqual(day.liturgy, { text: '1 Corinthians 15:1-11; Matthew 19:16-26', label: null });
   // A Leavetaking is not a great feast for the generator.
   assert.deepEqual(day.greatFeasts, []);
+});
+
+test('a reading page names its service; a Sunday record carries Saturday evening\'s', () => {
+  assert.equal(parseReadingService(fx('reading-2026-12-20-1.html')), 'Vespers, 1st reading, Sunday Before');
+  assert.equal(parseReadingService(fx('reading-2026-12-20-4.html')), '7th Matins Gospel');
+
+  const day = services => {
+    const daily = parseDailyReadings(fx('daily-2026-12-20.html'));
+    if (services) daily.readings.forEach((r, i) => { r.service = services[i]; });
+    return composeDay('2026-12-20', { index: [], daily, lectRows: [] }, feastMatcher(config));
+  };
+  const d = day(['Vespers, 1st reading', 'Vespers, 2nd reading', 'Vespers, 3rd reading', '7th Matins Gospel', 'Epistle', 'Gospel']);
+  assert.deepEqual(d.vespers, { text: 'Genesis 14:14-20; Deuteronomy 1:8-11, 15-17; Deuteronomy 10:14-21' });
+  assert.deepEqual(d.matins, { text: 'John 20:1-10' });
+  // Fetched with none is null; never labelled is absent, so the app can ask for a refresh.
+  assert.equal(day(['', '', '', '', 'Epistle', 'Gospel']).vespers, null);
+  assert.equal('vespers' in day(null), false);
 });
 
 test('great feast matcher: Dormition yes, forefeast no, patronal feast yes', () => {

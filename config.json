@@ -1,5 +1,5 @@
 {
-  "port": 8731,
+  "port": 8800,
   "host": "127.0.0.1",
   "vaultDir": "/Users/daniel/Library/Mobile Documents/iCloud~md~obsidian/Documents/dd/St. Andrew's",
   "calendar": { "backDays": 7, "aheadDays": 56 },
@@ -17,6 +17,7 @@
     "address": "4633 Glissade Drive, New Port Richey, FL 34652",
     "website": "saintandreworthodox.com",
     "websiteUrl": "https://saintandreworthodox.com",
+    "facebookUrl": "https://www.facebook.com/SaintAndrewsNPR",
     "vespersTime": "4pm",
     "liturgyTime": "10am",
     "confCatAnchor": "2026-08-22",

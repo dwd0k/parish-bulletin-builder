@@ -21,7 +21,7 @@ from the repo folder.
 node server.mjs
 ```
 
-Open **http://127.0.0.1:8731**; stop it with Ctrl+C. It keeps everything in `data/`
+Open **http://127.0.0.1:8800**; stop it with Ctrl+C. It keeps everything in `data/`
 (see "Data" below) and reaches out only to oca.org, plus Wikimedia Commons when you
 search for an icon. `config.json` holds the parish-specific settings: the parish name,
 which feasts count as great feasts (the patronal feast is in that list), and the vault
@@ -79,7 +79,7 @@ covers that.
 cd /Users/daniel/Code/parish-bulletin-builder && node server.mjs
 ```
 
-Then open **http://127.0.0.1:8731**. Stop it with Ctrl+C.
+Then open **http://127.0.0.1:8800**. Stop it with Ctrl+C.
 
 It needs Node 22 or later and nothing else: no `npm install`. `npm start` and
 `npm test` work too. The server listens on 127.0.0.1 only, so nothing outside this
@@ -130,13 +130,19 @@ the parish's events.
    Liturgy. The first checked item names the file unless you type one.
 3. **Schedule.** Seeded from the calendar's visible events, from the Monday of this
    week through six weeks ahead, so events earlier in the week appear above Saturday
-   Vespers. This week and next Sunday, great feasts, and anything you added by hand
-   start checked. Each row's sub-lines come in the order arranged on the calendar and
-   can be moved here too; new ones go at the end, below Readings. This Sunday's
+   Vespers. Rows through next Sunday start checked; anything later, great feasts
+   included, starts unchecked. **Carry over** lists the rows checked in the last saved
+   bulletin that this one lacks or words differently (dates added by hand, a retitled
+   service, an extra sub-line) and brings in the ones you tick. Each row's sub-lines come in the order arranged on the calendar and
+   can be moved here too; new ones go at the end, below Readings. The Vespers the
+   evening before lists its Old Testament readings, when OCA has any, and Sunday's
+   Matins Gospel; **list readings and Matins Gospel** turns them off, or on for a later
+   Saturday. This Sunday's
    commemorations are section 2's, live: reorder either place and the other follows.
    Its readings line offers the day's other lectionary pairs. **+ Add date**
    adds a row for any date, earlier or later.
-4. **News.** Optional; omitted when empty.
+4. **News.** Optional; omitted when empty. **Carry over** lists the last saved
+   bulletin's items and copies in the ones you tick.
 5. **Write-ups & hymns.** Tick a commemoration to include its OCA Lives text (two
    paragraphs by default) with a **read more** link. Tick its troparion or kontakion
    to add it verbatim with its tone and podoben. Hymns can also be pasted by hand.
@@ -190,7 +196,7 @@ Copying `data/` to another machine moves everything.
 
 `config.json` holds the standing content and settings:
 
-- `parish`: church name, troparion, clergy contact, address, service times, the two
+- `parish`: church name, troparion, clergy contact, address, website and Facebook links, service times, the two
   footnotes, and `confCatAnchor` (a Saturday known to be Catechism). The anchor is
   copied into `data/events.json` the first time the calendar is used, and from then
   on the copy there is the one that counts; push moves it.
@@ -209,6 +215,7 @@ Restart the server after editing it.
 | `oca.org/saints/lives/YYYY/MM/DD` | Commemorations in order, with numeric IDs, Lives and troparia links, small icons |
 | `oca.org/readings/daily/YYYY/MM/DD` | Positional title ("12th SUNDAY AFTER PENTECOST"), tone, bold feasts |
 | `oca.org/readings/monthly/YYYY/MM` | Epistle and Gospel pairs with their labels |
+| `oca.org/readings/daily/YYYY/MM/DD/N` | Sundays only: which service each reading belongs to, for Saturday Vespers' readings and the Matins Gospel |
 | A Lives page | Verbatim paragraphs and the large icon |
 | A troparia page | Troparion and kontakion, with tone and podoben |
 

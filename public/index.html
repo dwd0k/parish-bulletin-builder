@@ -135,6 +135,12 @@ button[disabled]{opacity:.45; cursor:not-allowed}
 .urow .toggles label{display:inline-flex; gap:4px; align-items:center}
 .addsub{align-self:flex-start; margin-left:14px; color:var(--muted)}
 
+/* ---- carry over ---- */
+.carry{border:1px solid #d9b7b7; background:#fdfcfa; border-radius:6px; padding:9px 10px; margin-bottom:10px; font-size:13px}
+.carry label{display:flex; gap:7px; align-items:flex-start; margin:6px 0}
+.carry .was{color:var(--muted); font-size:12px}
+.carry .btns{display:flex; gap:6px; margin-top:8px}
+
 /* ---- news ---- */
 .news-item{border:1px solid var(--line); border-radius:6px; padding:10px; margin-bottom:10px; background:#fdfcfa}
 .toolbar{display:flex; gap:4px; margin:6px 0}
@@ -309,22 +315,30 @@ pre.code{margin:0; white-space:pre-wrap; word-break:break-word; font:12.5px/1.55
         <span>3 &middot; Schedule <span class="status" id="upStatus"></span></span>
         <span>
           <button class="mini" id="reseedUp" type="button" title="Rebuild from the Calendar tab, keeping dates added by hand">Reseed from calendar</button>
+          <button class="mini" id="carryUpBtn" type="button" title="Bring rows over from the last bulletin">Carry over&hellip;</button>
           <button class="mini" id="addUp" type="button">+ Add date</button>
         </span>
       </h2>
       <div class="body">
+        <div id="carryUp" class="carry" hidden></div>
         <div id="ulist" class="ulist"></div>
         <div class="hint" style="margin-top:8px">
           Seeded from the Calendar tab: this week's events from Monday on, then six weeks ahead.
-          Edits here stay in this bulletin and never change the calendar. The commemorations under
+          Rows through next Sunday start checked; later ones are there to tick. Edits here stay in this bulletin and never change the calendar. The commemorations under
           this Sunday's Liturgy are section 2's. Any Liturgy can list its saints and readings.
         </div>
       </div>
     </div>
 
     <div class="panel">
-      <h2>4 &middot; News <button class="mini" id="addNews" type="button">+ Add item</button></h2>
+      <h2>4 &middot; News
+        <span>
+          <button class="mini" id="carryNewsBtn" type="button" title="Bring news over from the last bulletin">Carry over&hellip;</button>
+          <button class="mini" id="addNews" type="button">+ Add item</button>
+        </span>
+      </h2>
       <div class="body">
+        <div id="carryNews" class="carry" hidden></div>
         <div id="newsList"></div>
         <div class="hint" id="newsEmpty">Optional. With no items the News section is omitted entirely.</div>
       </div>
@@ -467,7 +481,8 @@ function blankState(){
     //     {type:'commem', key}                this Sunday's: section 2's entry, live
     //     {type:'commem', text, url, selected} a later Sunday's, fixed
     //     {type:'readings'}                   where the Readings line goes
-    //   readings:{text,url}|null, readingOptions:[{text,label}], linkCommems,
+    //     {type:'matins'}                     a Saturday Vespers' Matins Gospel line
+    //   readings:{text,url}|null, matins:{text,url}|null, readingOptions:[{text,label}], linkCommems,
     //   showCommems, showReadings, great, included}]
     upcoming: [],
     news: [], newsSeq: 0,
@@ -637,6 +652,7 @@ function itemVisible(u, s){
     return !!(u.showCommems && s.selected);
   }
   if (s.type === 'readings') return !!(u.showReadings && u.readings);
+  if (s.type === 'matins') return !!(u.showReadings && u.matins);
   return true;
 }
 /** Section 2's order follows the commemorations' order in this Sunday's row... */
@@ -653,6 +669,16 @@ function syncRowSlots(){
     const order = state.commems.map(c => c.key).filter(k => present.has(k));
     slots.forEach((i, j) => { u.subs[i] = { type: 'commem', key: order[j] }; });
   });
+}
+
+/** Rows through next Sunday start checked; anything later waits to be ticked. */
+function onByDefault(date, bdate){ return date <= isoAdd(bdate, 7); }
+
+/** A Saturday Vespers' readings and Matins Gospel, which OCA lists on the Sunday. */
+function eveningReadings(satIso){
+  const sun = ui.calDays.get(isoAdd(satIso, 1));
+  const line = r => r ? { text: r.text, url: sun.readingsUrl } : null;
+  return { readings: line(sun && sun.vespers), matins: line(sun && sun.matins) };
 }
 
 /** One calendar event, as a schedule row for the bulletin dated `bdate`. */
@@ -679,19 +705,24 @@ function eventRow(e, bdate){
   } else {
     subs = (e.subs || []).filter(s => !s.type).map(s => ({ text: s.text, heading: !!s.heading }));
   }
+  const vespers = e.kind === 'vespers';
+  if (vespers) subs.unshift({ type: 'readings' }, { type: 'matins' });
+  const evening = vespers && dow(o) === 6 ? eveningReadings(e.date) : { readings: null, matins: null };
   return {
     y:o.y, m:o.m, d:o.d, eventId: e.id, manual: false, kind: e.kind,
     time: e.time || '', text: e.title || '',
     subs,
     cc: e.kind === 'vespers' ? (e.cc || '') : '',
-    readings: cached && cal.liturgy ? { text: cal.liturgy.text, url: cal.readingsUrl } : null,
-    readingOptions: opts,
+    readings: vespers ? evening.readings
+      : cached && cal.liturgy ? { text: cal.liturgy.text, url: cal.readingsUrl } : null,
+    matins: evening.matins,
+    readingOptions: vespers ? [] : opts,
     linkCommems: own,
     showCommems: own || !!e.showCommems,
-    showReadings: own || !!e.showReadings,
+    // This Sunday's Liturgy and the Vespers the evening before list theirs.
+    showReadings: own || !!e.showReadings || (vespers && e.date === isoAdd(bdate, -1)),
     great: !!(cal && cal.greatFeasts && cal.greatFeasts.length),
-    // This week and next Sunday are on by default, as is anything added by hand or a great feast.
-    included: e.date <= isoAdd(bdate, 7) || !e.generated || (e.kind === 'other' && e.generated)
+    included: onByDefault(e.date, bdate)
   };
 }
 
@@ -715,7 +746,9 @@ function buildModel(){
         const name = c ? c.name.trim() : s.text;
         if (name) subs.push({ text: name, url: (c ? c.lifeUrl : s.url) || '' });
       } else if (s.type === 'readings'){
-        if (u.readings.text.trim()) subs.push({ readings: { text: u.readings.text.trim(), url: u.readings.url } });
+        if (u.readings.text.trim()) subs.push({ readings: { label: 'Readings', text: u.readings.text.trim(), url: u.readings.url } });
+      } else if (s.type === 'matins'){
+        if (u.matins.text.trim()) subs.push({ readings: { label: 'Matins Gospel', text: u.matins.text.trim(), url: u.matins.url } });
       } else if (s.text.trim()) subs.push({ text: s.text.trim(), heading: !!s.heading });
     });
     return {
@@ -804,7 +837,7 @@ function toMarkdown(M){
     const mark = r.timed ? '**' : '*';
     L.push('- ' + mark + r.line + mark);
     r.subs.forEach(s => {
-      if (s.readings){ L.push('\t- Readings: [' + s.readings.text + '](' + s.readings.url + ')'); return; }
+      if (s.readings){ L.push('\t- ' + s.readings.label + ': [' + s.readings.text + '](' + s.readings.url + ')'); return; }
       let t = s.url ? `[${mdText(s.text)}](${s.url})` : s.text;
       if (s.heading) t = '**' + t + '**';
       L.push('\t- ' + t);
@@ -837,6 +870,7 @@ function toMarkdown(M){
   L.push(`${PARISH.priest} · [${PARISH.email}](mailto:${PARISH.email}) · ${PARISH.phone}`);
   L.push(PARISH.address);
   L.push(`**[${PARISH.website}](${PARISH.websiteUrl})**`);
+  if (PARISH.facebookUrl) L.push(`[Follow us on Facebook](${PARISH.facebookUrl})`);
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
@@ -859,7 +893,7 @@ function toHtml(M){
     const tag = r.timed ? 'strong' : 'em';
     H.push('<li><' + tag + '>' + e(r.line) + '</' + tag + '>');
     const subs = r.subs.map(s => {
-      if (s.readings) return '<li>Readings: <a href="' + e(s.readings.url) + '">' + e(s.readings.text) + '</a></li>';
+      if (s.readings) return '<li>' + s.readings.label + ': <a href="' + e(s.readings.url) + '">' + e(s.readings.text) + '</a></li>';
       let t = s.url ? '<a href="' + e(s.url) + '">' + e(s.text) + '</a>' : e(s.text);
       if (s.heading) t = '<strong>' + t + '</strong>';
       return '<li>' + t + '</li>';
@@ -894,7 +928,8 @@ function toHtml(M){
   H.push('<p class="fine">' + e(PARISH.priest) +
     ' &middot; <a href="mailto:' + e(PARISH.email) + '">' + e(PARISH.email) + '</a>' +
     ' &middot; ' + e(PARISH.phone) + '<br>' + e(PARISH.address) + '<br>' +
-    '<strong><a href="' + e(PARISH.websiteUrl) + '">' + e(PARISH.website) + '</a></strong></p>');
+    '<strong><a href="' + e(PARISH.websiteUrl) + '">' + e(PARISH.website) + '</a></strong>' +
+    (PARISH.facebookUrl ? '<br><a href="' + e(PARISH.facebookUrl) + '">Follow us on Facebook</a>' : '') + '</p>');
   return H.join('\n');
 }
 function esc(s){
@@ -1071,12 +1106,17 @@ function normalize(s){
     pasted: '', iconLg: '', ocaHymns: [], hymns: [], image: null
   }, c));
   n.upcoming = (n.upcoming || []).map(u => Object.assign({
-    eventId: null, manual: false, kind: '', time: '', text: '', subs: [], cc: '', readings: null,
+    eventId: null, manual: false, kind: '', time: '', text: '', subs: [], cc: '', readings: null, matins: null,
     readingOptions: [], linkCommems: false, showCommems: false, showReadings: false,
     great: false, included: true
-  }, u, { subs: (u.subs || []).map(s => typeof s === 'string' ? { text: s, heading: false } : s) }));
+  }, u, u.kind === 'vespers' && u.matins === undefined ? { readings: null, readingOptions: [] } : {}, { subs: (u.subs || []).map(s => typeof s === 'string' ? { text: s, heading: false } : s) }));
   n.upcoming.forEach(u => {
-    if (!u.subs.some(s => s.type)){
+    if (u.kind === 'vespers'){
+      // Older drafts kept Saturday's Liturgy readings on this row, never shown.
+      if (!u.subs.some(s => s.type === 'matins')){
+        u.subs = [{ type: 'readings' }, { type: 'matins' }, ...u.subs.filter(s => !s.type)];
+      }
+    } else if (!u.subs.some(s => s.type)){
       // Older drafts kept commemorations, sub-lines and readings apart, in that order.
       const items = [];
       if (u.linkCommems) n.commems.forEach(c => items.push({ type: 'commem', key: c.key }));
@@ -1093,7 +1133,7 @@ function normalize(s){
 }
 
 async function loadCalWindow(date){
-  const days = await api('GET', '/api/calendar?' + qs({ from: isoAdd(date, -7), to: isoAdd(date, 42) }));
+  const days = await api('GET', '/api/calendar?' + qs({ from: isoAdd(date, -7), to: isoAdd(date, 43) }));
   ui.calDays = new Map(days.map(d => [d.date, d]));
   return ui.calDays.get(date);
 }
@@ -1107,6 +1147,7 @@ async function openBulletin(date){
   ui.commons = {}; ui.exists = false; ui.status = 'draft'; ui.finals = 0; ui.dirty = false;
   document.getElementById('dateIn').value = date;
   document.getElementById('finalStatus').textContent = '';
+  closeCarry();
   const st = document.getElementById('dayStatus');
   st.innerHTML = 'loading <span class="spin"></span>'; st.className = 'status';
   renderAll();
@@ -1425,6 +1466,7 @@ function renderUpcoming(){
         return `<div class="usub">${mv(j)}<span class="dash">&mdash;</span><span class="ro">${esc(s.text)}</span></div>`;
       }
       if (s.type === 'readings') return sub(`data-rd="${i}"`, u.readings.text, '', 'Readings:', rdOpts, mv(j));
+      if (s.type === 'matins') return sub(`data-mt="${i}"`, u.matins.text, '', 'Matins Gospel:', '', mv(j));
       return sub(`data-sub="${i}.${j}"`, s.text, `data-subrm="${i}.${j}"`, '',
         `<label class="hd" title="Bold, as a sub-heading"><input type="checkbox" data-subh="${i}.${j}" ${s.heading ? 'checked' : ''}>bold</label>`, mv(j));
     }).join('');
@@ -1432,7 +1474,7 @@ function renderUpcoming(){
     const toggles = isLit ? `<div class="toggles">
         ${u.linkCommems ? '' : `<label><input type="checkbox" data-shc="${i}" ${u.showCommems ? 'checked' : ''} ${u.subs.some(s => s.type === 'commem' && !s.key) ? '' : 'disabled'}>list saints</label>`}
         <label><input type="checkbox" data-shr="${i}" ${u.showReadings ? 'checked' : ''} ${u.readings ? '' : 'disabled'}>list readings</label>
-      </div>` : '';
+      </div>` : u.kind === 'vespers' && dow(u) === 6 ? vespersToggle(u, i) : '';
     return `
     <div class="urow ${u.included ? '' : 'off'} ${u.linkCommems ? 'own' : ''}">
       <input type="checkbox" data-upinc="${i}" ${u.included ? 'checked' : ''}>
@@ -1471,7 +1513,13 @@ function renderUpcoming(){
     renderUpcoming(); changed();
   });
   host.querySelectorAll('[data-shc]').forEach(el => el.onchange = () => { U(el).showCommems = el.checked; renderUpcoming(); changed(); });
-  host.querySelectorAll('[data-shr]').forEach(el => el.onchange = () => { U(el).showReadings = el.checked; renderUpcoming(); changed(); });
+  host.querySelectorAll('[data-mt]').forEach(el => el.oninput = () => { U(el).matins.text = el.value; changed(); });
+  host.querySelectorAll('[data-shr]').forEach(el => el.onchange = () => {
+    const u = U(el);
+    // A draft from before these were fetched picks them up when ticked.
+    if (u.kind === 'vespers' && !u.readings && !u.matins) Object.assign(u, eveningReadings(iso(u)));
+    u.showReadings = el.checked; renderUpcoming(); changed();
+  });
   host.querySelectorAll('[data-sub]').forEach(el => el.oninput = () => {
     const [i, j] = el.dataset.sub.split('.').map(Number);
     state.upcoming[i].subs[j].text = el.value; changed();
@@ -1526,6 +1574,14 @@ function renderUpcoming(){
     }
     renderUpcoming(); changed();
   });
+}
+function vespersToggle(u, i){
+  const e = eveningReadings(iso(u)), has = !!(u.readings || u.matins);
+  const can = has || !!(e.readings || e.matins);
+  return `<div class="toggles">
+      <label><input type="checkbox" data-shr="${i}" ${u.showReadings && has ? 'checked' : ''} ${can ? '' : 'disabled'}>list readings and Matins Gospel</label>
+      ${can ? '' : '<span>not fetched yet: use Refresh OCA data on the Calendar tab</span>'}
+    </div>`;
 }
 function addUpcoming(){
   // Defaults to the Thursday before; any date works, earlier or later.
@@ -1586,6 +1642,104 @@ function renderNews(){
     state.news = state.news.filter(x => String(x.id) !== b.dataset.del);
     renderNews(); changed();
   });
+}
+
+/* ===================================================================
+   UI: CARRY OVER  -- news and schedule rows from the last saved bulletin
+   =================================================================== */
+function closeCarry(){
+  ['carryUp', 'carryNews'].forEach(id => { document.getElementById(id).hidden = true; });
+}
+/** The newest saved bulletin dated before this one, or null. */
+async function previousBulletin(){
+  const last = (await api('GET', '/api/bulletins')).find(b => b.date < state.date);
+  return last ? { date: last.date, state: normalize((await api('GET', `/api/bulletins/${last.date}`)).state) } : null;
+}
+function typedSubs(u){ return u.subs.filter(s => !s.type && s.text.trim()); }
+function missingSubs(from, to){
+  const have = new Set(typedSubs(to).map(s => s.text.trim()));
+  return typedSubs(from).filter(s => !have.has(s.text.trim()));
+}
+
+function newsToCarry(prev){
+  const have = new Set(state.news.map(n => n.title + '\n' + n.html));
+  return prev.news
+    .filter(n => (n.title.trim() || stripHtml(n.html).trim()) && !have.has(n.title + '\n' + n.html))
+    .map(n => ({
+      label: n.title.trim() || stripHtml(n.html).trim().slice(0, 80), on: true,
+      apply: () => state.news.push({ id: ++state.newsSeq, title: n.title, html: n.html })
+    }));
+}
+
+/** Rows checked last time, still in this bulletin's weeks, that this schedule
+ *  lacks or words differently. A calendar row updates its own row here, so the
+ *  date, this Sunday's commemorations and the rotation stay the calendar's. */
+function rowsToCarry(prev){
+  const from = isoAdd(state.date, -6), out = [];
+  const same = (a, b) => iso(a) === iso(b) && a.time.trim() === b.time.trim() && a.text.trim() === b.text.trim();
+  prev.upcoming.filter(u => u.included).forEach(u => {
+    if (u.manual){
+      if (iso(u) < from || state.upcoming.some(x => same(x, u))) return;
+      out.push({
+        label: upcomingLine(u), subs: typedSubs(u), on: onByDefault(iso(u), state.date),
+        apply: () => state.upcoming.push(JSON.parse(JSON.stringify(u)))
+      });
+      return;
+    }
+    const cur = state.upcoming.find(x => x.eventId && x.eventId === u.eventId);
+    if (!cur || iso(cur) < from) return;
+    const reworded = cur.text.trim() !== u.text.trim();
+    const newReadings = u.showReadings && u.readings
+      && (!cur.showReadings || !cur.readings || cur.readings.text !== u.readings.text);
+    const newSaints = u.showCommems && !cur.showCommems;
+    const subs = missingSubs(u, cur);
+    if (cur.included && !reworded && cur.time.trim() === u.time.trim() && !subs.length && !newReadings && !newSaints) return;
+    const line = upcomingLine({ ...u, y: cur.y, m: cur.m, d: cur.d });
+    out.push({
+      label: line, was: line === upcomingLine(cur) ? '' : upcomingLine(cur), subs,
+      on: onByDefault(iso(cur), state.date),
+      apply: () => {
+        cur.time = u.time; cur.text = u.text; cur.included = true;
+        // The confession or catechism line belongs to the calendar unless the service itself was reworded.
+        if (reworded) cur.cc = u.cc;
+        if (newReadings){ cur.readings = { ...u.readings }; cur.showReadings = true; }
+        if (newSaints) cur.showCommems = true;
+        cur.subs.push(...missingSubs(u, cur).map(s => ({ text: s.text, heading: !!s.heading })));
+      }
+    });
+  });
+  return out;
+}
+
+async function openCarry(boxId, collect, done){
+  const box = document.getElementById(boxId), seq = ui.openSeq;
+  if (!state.date) return;
+  if (!box.hidden){ box.hidden = true; return; }
+  let prev;
+  try { prev = await previousBulletin(); }
+  catch(e){ toast('Could not load the last bulletin: ' + e.message, true); return; }
+  if (seq !== ui.openSeq) return;
+  const items = prev ? collect(prev.state) : [];
+  const title = prev ? `the ${esc(shortDate(fromIso(prev.date)))} bulletin` : '';
+  box.innerHTML = !items.length
+    ? `<div>${prev ? `Nothing left to carry over from ${title}.` : 'No earlier bulletin is saved.'}</div>
+       <div class="btns"><button class="mini" data-x type="button">Close</button></div>`
+    : `<strong>From ${title}</strong>
+       ${items.map((it, i) => `<label><input type="checkbox" data-pick="${i}" ${it.on ? 'checked' : ''}><span>${esc(it.label)}
+         ${(it.subs || []).map(s => `<br>&mdash; ${esc(s.text.trim())}`).join('')}
+         ${it.was ? `<br><span class="was">replaces: ${esc(it.was)}</span>` : ''}</span></label>`).join('')}
+       <div class="btns"><button class="mini primary" data-go type="button">Carry over checked</button>
+         <button class="mini" data-x type="button">Cancel</button></div>`;
+  box.hidden = false;
+  box.querySelector('[data-x]').onclick = () => { box.hidden = true; };
+  const go = box.querySelector('[data-go]');
+  if (go) go.onclick = () => {
+    const picked = items.filter((it, i) => box.querySelector(`[data-pick="${i}"]`).checked);
+    box.hidden = true;
+    if (!picked.length) return;
+    picked.forEach(it => it.apply());
+    done(); changed();
+  };
 }
 
 /* ===================================================================
@@ -2180,6 +2334,7 @@ async function runRefresh(from, to){
       : `Done: ${r.days} days fetched in ${Math.round((Date.now() - t0) / 1000)}s.`;
     if (r.failed.length) st.className = 'status err';
     await loadMonth();
+    if (state.date){ await loadCalWindow(state.date); renderUpcoming(); }
   }catch(e){ st.textContent = e.message; st.className = 'status err'; }
   finally{
     ui.refreshing = false;
@@ -2219,9 +2374,12 @@ function wire(){
     if (!state.date) return;
     if (!confirm('Rebuild this bulletin\'s schedule from the calendar?\n\nEdits made to calendar-based rows in this bulletin are replaced. Dates added here by hand are kept.')) return;
     try { await loadCalWindow(state.date); } catch(e) { /* rows fall back to no readings */ }
+    document.getElementById('carryUp').hidden = true;   // its choices point at the old rows
     await seedSchedule(state.date, ui.openSeq, true);
     renderUpcoming(); changed();
   };
+  $('carryUpBtn').onclick = () => openCarry('carryUp', rowsToCarry, () => { sortUpcoming(); renderUpcoming(); });
+  $('carryNewsBtn').onclick = () => openCarry('carryNews', newsToCarry, renderNews);
   $('addNews').onclick = () => {
     state.news.push({ id: ++state.newsSeq, title: '', html: '' });
     renderNews(); changed();
